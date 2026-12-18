@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -36,7 +38,8 @@ class CaloraState extends ChangeNotifier {
       0; // 0: Home, 1: Run, 2: AI Scan, 3: Fasting, 4: Analytics
 
   // User Profile & Scientific Targets
-  String userName = 'Kerem';
+  String userName = '';
+  int? ageYears;
   double currentWeightKg = 76.4;
   double targetWeightKg = 70.0;
   double heightCm = 178.0;
@@ -52,6 +55,16 @@ class CaloraState extends ChangeNotifier {
         7,
         (i) => DateTime(_day.year, _day.month, _day.day - 6 + i),
       );
+  int get mealStreak {
+    final days =
+        _history.map((m) => DateUtils.dateOnly(m.timestamp.toLocal())).toSet();
+    var count = 0;
+    while (days.contains(DateTime(_day.year, _day.month, _day.day - count))) {
+      count++;
+    }
+    return count;
+  }
+
   List<bool> get mealDays {
     final dates =
         _history.map((m) => DateUtils.dateOnly(m.timestamp.toLocal())).toSet();
@@ -65,8 +78,6 @@ class CaloraState extends ChangeNotifier {
   int caloriesOn(DateTime day) => _history
       .where((meal) => DateUtils.isSameDay(meal.timestamp.toLocal(), day))
       .fold(0, (sum, meal) => sum + meal.kcal);
-  int freeScansLeft = 2;
-  bool mealLoggedFromScan = false;
   final List<LoggedMeal> _history = [];
   Iterable<LoggedMeal> get meals => _history.where(
         (meal) => DateUtils.isSameDay(meal.timestamp.toLocal(), _day),
@@ -89,10 +100,64 @@ class CaloraState extends ChangeNotifier {
 
   // Pro GPS Cardio Session (2024 Compendium + ACSM Engine)
   CardioActivity runActivity = CardioActivity.run;
-  bool runActive = false;
+  DateTime? _runStart;
+  int _elapsedMs = 0;
+  bool get runActive => _runStart != null;
+  int get _durationMs =>
+      _elapsedMs +
+      (_runStart == null
+          ? 0
+          : math.max(0, _now().difference(_runStart!).inMilliseconds));
+  int get runSeconds => _durationMs ~/ 1000;
+  static const _workout = MethodChannel('calora/workout');
+  bool _foreground = false;
+  String? _lastStats;
+  bool get _tr => CaloraI18n.isTR(region);
+
+  String get activityName => switch (runActivity) {
+        CardioActivity.run => _tr ? 'Koşu' : 'Run',
+        CardioActivity.walk => _tr ? 'Yürüyüş' : 'Walk',
+        CardioActivity.cycle => _tr ? 'Bisiklet' : 'Cycling',
+      };
+
+  String get workoutStats {
+    final distance =
+        ScienceEngine.formatDist(runDistanceKm, imperial: imperialUnits);
+    final pace = gpsSignalLive && runInstPaceSec > 0
+        ? "${ScienceEngine.formatPace(runInstPaceSec, imperial: imperialUnits)}/${imperialUnits ? 'mi' : 'km'}"
+        : gpsSignalLive
+            ? '—'
+            : (_tr ? 'GPS bekleniyor' : 'No GPS fix');
+    return '$distance • $pace • ≈${runActiveKcal.round()} kcal';
+  }
+
+  Future<void> _notification(String method) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    final stats = workoutStats;
+    final title = 'Calora • $activityName';
+    if (method == 'update' && (!_foreground || _lastStats == title + stats)) {
+      return;
+    }
+    if (method == 'stop' && !_foreground) return;
+    _foreground = method != 'stop';
+    _lastStats = method == 'update' ? title + stats : null;
+    try {
+      await _workout.invokeMethod<void>(method, {
+        'channel': _tr ? 'Antrenman' : 'Workout',
+        'title': title,
+        'stats': stats,
+        'elapsed': _durationMs,
+      });
+    } on PlatformException catch (e) {
+      debugPrint('Workout notification: ${e.code}');
+    } on MissingPluginException {
+      _foreground = false;
+    }
+  }
+
   bool gpsSignalLive = false;
-  int gpsAccuracyM = 4;
-  int runSeconds = 0;
+  int gpsAccuracyM = 0;
+
   double runDistanceKm = 0.0;
   double runElevationM = 0.0;
   double runActiveKcal = 0.0;
@@ -120,6 +185,7 @@ class CaloraState extends ChangeNotifier {
       targetWeightKg: targetWeightKg,
       heightCm: heightCm,
       goalType: goalType,
+      ageYears: ageYears ?? 29,
     );
     _loadFromPrefs();
   }
@@ -145,18 +211,11 @@ class CaloraState extends ChangeNotifier {
         activity: runActivity,
       );
 
-  int get runCadence {
-    if (runActivity == CardioActivity.cycle) return 0;
-    if (runSeconds > 10 && runSteps > 0) {
-      return ((runSteps / runSeconds) * 60).round().clamp(90, 205);
-    }
-    return 0;
-  }
-
   Future<void> _loadFromPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       onboardingDone = prefs.getBool('onboardingDone') ?? false;
+      ageYears = prefs.getInt('ageYears');
       userName = prefs.getString('userName') ?? userName;
       currentWeightKg = prefs.getDouble('currentWeightKg') ?? currentWeightKg;
       targetWeightKg = prefs.getDouble('targetWeightKg') ?? targetWeightKg;
@@ -177,7 +236,6 @@ class CaloraState extends ChangeNotifier {
       notifWater = prefs.getBool('notifWater') ?? notifWater;
       notifFasting = prefs.getBool('notifFasting') ?? notifFasting;
       healthSync = prefs.getBool('healthSync') ?? healthSync;
-      freeScansLeft = prefs.getInt('freeScansLeft') ?? freeScansLeft;
       _pausedSeconds = prefs.getInt('pausedSeconds') ?? 0;
       _fastStarted = DateTime.tryParse(prefs.getString('fastStarted') ?? '');
       // Keep undated counters from older installations on the upgrade day.
@@ -227,6 +285,11 @@ class CaloraState extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('onboardingDone', onboardingDone);
       await prefs.setString('userName', userName);
+      if (ageYears != null) {
+        await prefs.setInt('ageYears', ageYears!);
+      } else {
+        await prefs.remove('ageYears');
+      }
       await prefs.setDouble('currentWeightKg', currentWeightKg);
       await prefs.setDouble('targetWeightKg', targetWeightKg);
       await prefs.setDouble('heightCm', heightCm);
@@ -237,7 +300,6 @@ class CaloraState extends ChangeNotifier {
       await prefs.setBool('notifWater', notifWater);
       await prefs.setBool('notifFasting', notifFasting);
       await prefs.setBool('healthSync', healthSync);
-      await prefs.setInt('freeScansLeft', freeScansLeft);
       await prefs.setInt('pausedSeconds', _pausedSeconds);
       await prefs.setString(
           'fastStarted', _fastStarted?.toUtc().toIso8601String() ?? '');
@@ -256,6 +318,7 @@ class CaloraState extends ChangeNotifier {
       targetWeightKg: targetWeightKg,
       heightCm: heightCm,
       goalType: goalType,
+      ageYears: ageYears ?? 29,
     );
   }
 
@@ -266,11 +329,11 @@ class CaloraState extends ChangeNotifier {
       _checkDay();
       final changed = previousDay != _day || fastingActive || runActive;
       if (runActive) {
-        runSeconds++;
         if (_lastFix != null &&
             _now().difference(_lastFix!.time).inSeconds > 15) {
           _clearFix();
         }
+        unawaited(_notification('update'));
       }
       if (changed) notifyListeners();
     });
@@ -286,13 +349,15 @@ class CaloraState extends ChangeNotifier {
 
   void completeOnboarding({
     required String name,
+    int? age,
     required double currentW,
     required double targetW,
     required double height,
     required GoalType goal,
   }) {
     HapticFeedback.mediumImpact();
-    userName = name.trim().isEmpty ? 'Kerem' : name.trim();
+    userName = name.trim();
+    ageYears = age;
     currentWeightKg = currentW;
     targetWeightKg = targetW;
     heightCm = height;
@@ -397,38 +462,6 @@ class CaloraState extends ChangeNotifier {
     return entry;
   }
 
-  LoggedMeal logAiScannedMeal() {
-    mealLoggedFromScan = true;
-    freeScansLeft = math.max(0, freeScansLeft - 1);
-    final tr = CaloraI18n.isTR(region);
-    final entry = LoggedMeal(
-      id: 'ai_${DateTime.now().microsecondsSinceEpoch}',
-      icon: '🐟',
-      name: tr
-          ? 'Akdeniz Somon & Kinoa Kasesi (Demo)'
-          : 'Mediterranean Salmon Bowl (Demo)',
-      slot: MealSlot.lunch,
-      kcal: 585,
-      protein: 42.0,
-      carbs: 36.0,
-      fat: 28.0,
-      timestamp: _now(),
-    );
-    _history.insert(0, entry);
-    HapticFeedback.mediumImpact();
-    _saveToPrefs();
-    notifyListeners();
-    return entry;
-  }
-
-  void grantRewardedScan() {
-    freeScansLeft += 1;
-    mealLoggedFromScan = false;
-    _saveToPrefs();
-    HapticFeedback.mediumImpact();
-    notifyListeners();
-  }
-
   LoggedMeal? removeMeal(String id) {
     final idx = _history.indexWhere((m) => m.id == id);
     if (idx == -1) return null;
@@ -475,18 +508,20 @@ class CaloraState extends ChangeNotifier {
 
   Future<void> toggleRun() async {
     HapticFeedback.mediumImpact();
-    runActive = !runActive;
-    if (runActive) {
-      await _startRealGps();
-    } else {
-      await _stopRealGps();
+    if (!runActive) {
+      await ensureRunActive();
+      return;
     }
+    _elapsedMs = _durationMs;
+    _runStart = null;
+    await _stopRealGps();
     if (!_disposed) notifyListeners();
   }
 
   Future<void> ensureRunActive() async {
     if (!runActive) {
-      runActive = true;
+      _runStart = _now();
+      notifyListeners();
       await _startRealGps();
       if (!_disposed) notifyListeners();
     }
@@ -502,12 +537,13 @@ class CaloraState extends ChangeNotifier {
       if (perm == LocationPermission.denied) {
         perm = await Geolocator.requestPermission();
       }
-      if (perm == LocationPermission.denied ||
-          perm == LocationPermission.deniedForever) {
+      if (perm != LocationPermission.whileInUse &&
+          perm != LocationPermission.always) {
         return;
       }
 
       if (session != _gpsSession) return;
+      unawaited(_notification('start'));
       _gpsSub = Geolocator.getPositionStream(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.bestForNavigation,
@@ -519,14 +555,19 @@ class CaloraState extends ChangeNotifier {
       }, onError: (Object error) {
         if (session != _gpsSession) return;
         _clearFix();
+        unawaited(_notification('stop'));
         notifyListeners();
       }, onDone: () {
         if (session != _gpsSession) return;
         _clearFix();
+        unawaited(_notification('stop'));
         notifyListeners();
       });
     } catch (_) {
-      if (session == _gpsSession) _clearFix();
+      if (session == _gpsSession) {
+        _clearFix();
+        unawaited(_notification('stop'));
+      }
     }
   }
 
@@ -597,6 +638,7 @@ class CaloraState extends ChangeNotifier {
 
   Future<void> _stopRealGps() async {
     _gpsSession++;
+    unawaited(_notification('stop'));
     _clearFix();
     final subscription = _gpsSub;
     _gpsSub = null;
@@ -604,7 +646,8 @@ class CaloraState extends ChangeNotifier {
   }
 
   Future<int> finishRunAndSync() async {
-    runActive = false;
+    _elapsedMs = _durationMs;
+    _runStart = null;
     await _stopRealGps();
     _checkDay();
     final burned = runActiveKcal.round();
@@ -614,7 +657,7 @@ class CaloraState extends ChangeNotifier {
     if (burned > 0) {
       caloriesBurned += burned;
     }
-    runSeconds = 0;
+    _elapsedMs = 0;
     runDistanceKm = 0;
     runElevationM = 0;
     runActiveKcal = 0;
@@ -630,6 +673,7 @@ class CaloraState extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _gpsSession++;
+    unawaited(_notification('stop'));
     _ticker?.cancel();
     _gpsSub?.cancel();
     super.dispose();

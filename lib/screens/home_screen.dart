@@ -22,7 +22,7 @@ class HomeScreen extends StatelessWidget {
     final today = CaloraI18n.formattedToday(state.region);
     final calProgress = (state.caloriesIn / state.targets.calories).clamp(0.0, 1.0);
     final waterPct = ((state.waterMl / state.targets.waterMl) * 100).round().clamp(0, 100);
-    final initial = state.userName.isNotEmpty ? state.userName[0].toUpperCase() : 'K';
+    final initial = state.userName.isNotEmpty ? state.userName[0].toUpperCase() : 'C';
 
     return SafeArea(
       bottom: false,
@@ -44,7 +44,7 @@ class HomeScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(color: context.cAmberSoft, borderRadius: BorderRadius.circular(999)),
-                  child: Text('🔥 12', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.cAmber)),
+                  child: Text('🔥 ${state.mealStreak}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.cAmber)),
                 ),
                 const SizedBox(width: 6),
                 GestureDetector(
@@ -86,7 +86,7 @@ class HomeScreen extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(
-                '$greeting, ${state.userName}',
+                state.userName.isEmpty ? greeting : '$greeting, ${state.userName}',
                 style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: -0.4, color: context.cInk),
               ),
             ),
@@ -448,45 +448,6 @@ class HomeScreen extends StatelessWidget {
 
             const SizedBox(height: 6),
 
-            // Clean Native Sponsored Card (Premium Monetization Slot)
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: context.cSurface,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: context.cBorder),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(child: Text(
-                        tr ? 'Sponsorlu • Doğal Öneri' : 'Sponsored • Native Ad',
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.cInk3),
-                      )),
-                      GestureDetector(
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => PaywallScreen(state: state)),
-                        ),
-                        child: Text(
-                          tr ? 'Reklamsız Pro' : 'Go Ad-Free',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.cEmerald),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text('Nordic Pure Whey & Omega-3', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.cInk)),
-                  const SizedBox(height: 2),
-                  Text(
-                    tr ? 'Temiz içerikli günlük protein desteği. Calora üyelerine %20 indirim.' : 'Clean European protein & omega support. 20% off for Calora members.',
-                    style: TextStyle(fontSize: 12, color: context.cInk2),
-                  ),
-                ],
-              ),
-            ),
           ],
         ),
       ),

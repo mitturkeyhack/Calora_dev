@@ -1,3 +1,11 @@
+import 'dart:async';
+import 'package:calora/core/science_engine.dart';
+import 'package:calora/core/i18n.dart';
+import 'package:calora/screens/run_lock_screen.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:calora/data/food_catalog.dart';
+import 'package:calora/data/food_models.dart';
 import 'dart:convert';
 
 import 'package:calora/state/calora_state.dart';
@@ -8,6 +16,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   late DateTime now;
   setUp(() {
+    final original = GeolocatorPlatform.instance;
+    GeolocatorPlatform.instance = _NoGps();
+    addTearDown(() => GeolocatorPlatform.instance = original);
     now = DateTime(2026, 3, 12, 18);
     SharedPreferences.setMockInitialValues({});
   });
@@ -18,6 +29,32 @@ void main() {
     expect(state.ready, isTrue);
     return state;
   }
+
+  testWidgets('Profile targets use the saved age and measurements',
+      (tester) async {
+    final state = await load(tester);
+    state.completeOnboarding(
+        name: 'Ada',
+        age: 46,
+        currentW: 68,
+        targetW: 68,
+        height: 171,
+        goal: GoalType.maintain);
+    await tester.pump();
+    state.dispose();
+    final restored = await load(tester);
+    expect(restored.ageYears, 46);
+    expect(
+        restored.targets.calories,
+        ScienceEngine.computeDailyTargets(
+                currentWeightKg: 68,
+                targetWeightKg: 68,
+                heightCm: 171,
+                ageYears: 46,
+                goalType: GoalType.maintain)
+            .calories);
+    restored.dispose();
+  });
 
   testWidgets('New diaries have no sample health data', (tester) async {
     final state = await load(tester);
@@ -34,9 +71,15 @@ void main() {
     final state = await load(tester);
     state.addWater(250);
     state.caloriesBurned = 50;
-    state.logAiScannedMeal();
+    state.addFoodMeal(
+        food: kFoodCatalog.firstWhere((f) => f.id == 'tam_bugday'),
+        slot: MealSlot.breakfast,
+        byGram: false,
+        qty: 2,
+        customGrams: 100);
     await tester.pump();
-    expect(state.caloriesIn, 585);
+    expect(state.caloriesIn, 148);
+    expect(state.mealStreak, 1);
     now = now.add(const Duration(hours: 6));
     await tester.pump(const Duration(seconds: 1));
     expect(state.caloriesIn, 0);
@@ -47,11 +90,12 @@ void main() {
     expect(jsonDecode(prefs.getString('mealsJson')!), hasLength(1));
     final restored = await load(tester);
     expect(restored.meals, isEmpty);
+    expect(restored.mealStreak, 0);
     expect(restored.mealDays.where((day) => day), hasLength(1));
     expect(restored.mealDays[12], isTrue);
-    expect(restored.lastWeek.map(restored.caloriesOn), [0, 0, 0, 0, 0, 585, 0]);
+    expect(restored.lastWeek.map(restored.caloriesOn), [0, 0, 0, 0, 0, 148, 0]);
     expect(restored.lastWeek.map(restored.waterOn), [0, 0, 0, 0, 0, 250, 0]);
-    expect(restored.freeScansLeft, 1);
+
     restored.dispose();
   });
 
@@ -114,7 +158,8 @@ void main() {
       'No movement credit without GPS, while stationary or after signal loss',
       (tester) async {
     final state = await load(tester);
-    state.runActive = true;
+    await state.ensureRunActive();
+    now = now.add(const Duration(seconds: 30));
     await tester.pump(const Duration(seconds: 30));
     expect(state.runSeconds, 30);
     expect(state.runDistanceKm, 0);
@@ -135,10 +180,96 @@ void main() {
     state.recordPosition(fix(41.001));
     expect(state.runActiveKcal, kcal);
     expect(state.runDistanceKm, closeTo(0.0111, 0.0001));
-    await state.finishRunAndSync();
+    await tester.runAsync(state.finishRunAndSync);
     expect(state.caloriesBurned, kcal.round());
     expect(state.runAvgPaceSec, 0);
     expect(state.gpsPoints, isEmpty);
     state.dispose();
   });
+  testWidgets('Android workout card follows GPS and excludes paused time',
+      (tester) async {
+    final old = GeolocatorPlatform.instance;
+    final gps = _Gps();
+    GeolocatorPlatform.instance = gps;
+    const channel = MethodChannel('calora/workout');
+    final calls = <MethodCall>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return true;
+    });
+    addTearDown(() {
+      GeolocatorPlatform.instance = old;
+      messenger.setMockMethodCallHandler(channel, null);
+      gps.points.close();
+    });
+    final state = await load(tester);
+    state.setRunActivity(CardioActivity.walk);
+    await state.ensureRunActive();
+    expect(calls.single.method, 'start');
+    expect(calls.single.arguments['title'], contains(state.activityName));
+    gps.points.add(fix(41));
+    now = now.add(const Duration(seconds: 6));
+    gps.points.add(fix(41.0001));
+    await tester.pump(const Duration(seconds: 1));
+    expect(calls.last.method, 'update');
+    expect(calls.last.arguments['stats'], contains('0.01 km'));
+    expect(calls.last.arguments['stats'], isNot(contains('41.0001')));
+    expect(state.runSeconds, 6);
+    await tester.runAsync(state.toggleRun);
+    expect(calls.last.method, 'stop');
+    now = now.add(const Duration(minutes: 2));
+    expect(state.runSeconds, 6);
+    await tester.runAsync(state.toggleRun);
+    expect(calls.last.arguments['elapsed'], 6000);
+    now = now.add(const Duration(seconds: 2));
+    expect(state.runSeconds, 8);
+    await tester.runAsync(state.finishRunAndSync);
+    expect(calls.last.method, 'stop');
+    expect(state.runSeconds, 0);
+    state.dispose();
+  });
+
+  testWidgets('Pocket lock and live card render on a small phone',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final state = await load(tester);
+    state.region = AppRegion.tr;
+    await state.ensureRunActive();
+    state.recordPosition(fix(41));
+    now = now.add(const Duration(seconds: 4));
+    state.recordPosition(fix(41.0001));
+    await tester.pumpWidget(MaterialApp(home: RunLockScreen(state: state)));
+    now = now.add(const Duration(seconds: 10));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(ScienceEngine.formatDuration(14)), findsOneWidget);
+    expect(find.text('0.01 km'), findsOneWidget);
+    await tester.tap(find.text('Canlı Kart'));
+    await tester.pump();
+    expect(find.text('Calora • Koşu'), findsOneWidget);
+    await tester.tap(find.text('⏸ Duraklat'));
+    await tester.pump();
+    expect(state.runActive, isFalse);
+    state.dispose();
+  });
+}
+
+class _Gps extends GeolocatorPlatform {
+  final points = StreamController<Position>.broadcast(sync: true);
+  @override
+  Future<bool> isLocationServiceEnabled() async => true;
+  @override
+  Future<LocationPermission> checkPermission() async =>
+      LocationPermission.whileInUse;
+  @override
+  Stream<Position> getPositionStream({LocationSettings? locationSettings}) =>
+      points.stream;
+}
+
+class _NoGps extends GeolocatorPlatform {
+  @override
+  Future<bool> isLocationServiceEnabled() async => false;
 }

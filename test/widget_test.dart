@@ -69,6 +69,13 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('Özet'), findsOneWidget);
+    await tester.tap(find.text('Öğün'));
+    await tester.pump();
+    expect(find.text('Besin ve porsiyon seç'), findsOneWidget);
+    expect(find.textContaining('585'), findsNothing);
+    await tester.tap(find.text('Koşu'));
+    await tester.pump();
+    expect(find.text('GPS —'), findsOneWidget);
     await tester.tap(find.text('Analiz'));
     await tester.pump();
     expect(find.text('Haftalık Kalori Trendi'), findsOneWidget);

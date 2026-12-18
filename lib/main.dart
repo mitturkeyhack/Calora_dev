@@ -100,7 +100,7 @@ class _CaloraMainShell extends StatelessWidget {
                   active: state.currentTabIndex == 1,
                   onTap: () => state.setTab(1),
                 ),
-                // Prominent Center AI Camera Scan Tab
+                // Prominent Center Meal Tab
                 GestureDetector(
                   onTap: () => state.setTab(2),
                   child: Container(
@@ -126,7 +126,7 @@ class _CaloraMainShell extends StatelessWidget {
                             color: Colors.white, size: 19),
                         const SizedBox(width: 5),
                         Text(
-                          tr ? 'AI Tara' : 'Scan',
+                          tr ? 'Öğün' : 'Meal',
                           style: const TextStyle(
                               color: Colors.white,
                               fontSize: 12,

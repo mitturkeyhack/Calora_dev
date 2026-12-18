@@ -198,7 +198,7 @@ class GpsMapPainter extends CustomPainter {
     canvas.drawLine(Offset(size.width * 0.26, 0), Offset(size.width * 0.29, size.height), roadPaint);
     canvas.drawLine(Offset(size.width * 0.52, 0), Offset(size.width * 0.49, size.height), roadPaint);
 
-    // Route path (real GPS points when >= 2, else sleek preview track)
+    // Route path
     final route = Path();
     Offset startPt;
     Offset endPt;
@@ -225,23 +225,8 @@ class GpsMapPainter extends CustomPainter {
       }
       startPt = mapped.first;
       endPt = mapped.last;
-    } else if (isActive) {
-      return;
     } else {
-      startPt = Offset(size.width * 0.14, size.height * 0.80);
-      endPt = Offset(size.width * 0.56, size.height * 0.72);
-      route
-        ..moveTo(startPt.dx, startPt.dy)
-        ..cubicTo(
-          size.width * 0.22, size.height * 0.56,
-          size.width * 0.30, size.height * 0.28,
-          size.width * 0.48, size.height * 0.30,
-        )
-        ..cubicTo(
-          size.width * 0.64, size.height * 0.32,
-          size.width * 0.68, size.height * 0.64,
-          endPt.dx, endPt.dy,
-        );
+      return;
     }
 
     canvas.drawPath(

@@ -106,7 +106,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Header with Back + Crisp Vector AI Camera Scan Button
+            // Header with Back + Meal Photo Button
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
               child: Row(
@@ -143,7 +143,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                       ],
                     ),
                   ),
-                  // Crisp Vector AI Viewfinder Camera CTA (no crude emoji!)
+                  // Photo preview
                   InkWell(
                     onTap: () {
                       Navigator.of(context).pop();
@@ -162,7 +162,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                           const Icon(Icons.center_focus_weak_rounded, color: Colors.white, size: 17),
                           const SizedBox(width: 5),
                           Text(
-                            tr ? 'AI Tara' : 'AI Scan',
+                            tr ? 'Fotoğraf' : 'Photo',
                             style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
                           ),
                         ],

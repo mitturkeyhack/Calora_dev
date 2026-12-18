@@ -38,7 +38,7 @@ class FastingScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(color: context.cAmberSoft, borderRadius: BorderRadius.circular(999)),
-                  child: Text(tr ? '🔥 Yağ Yakımı' : '🔥 Fat Burn', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.cAmber)),
+                  child: Text(state.fastingActive ? (tr ? 'Aktif' : 'Active') : (tr ? 'Pasif' : 'Inactive'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.cAmber)),
                 ),
               ],
             ),
@@ -166,7 +166,7 @@ class FastingScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(tr ? 'Metabolik Fazlar' : 'Metabolic Phases', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.cInk)),
+                  Text(tr ? 'Tahmini fazlar • Ölçüm yapılmaz' : 'Estimated phases • No sensor data', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.cInk)),
                   const SizedBox(height: 10),
                   ...phases.map((ph) => Container(
                         margin: const EdgeInsets.only(bottom: 6),

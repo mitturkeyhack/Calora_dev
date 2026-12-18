@@ -15,7 +15,7 @@ class RunLockScreen extends StatefulWidget {
 }
 
 class _RunLockScreenState extends State<RunLockScreen> {
-  bool _pocketMode = true; // true = OLED Pocket Lock, false = Lock Screen Widget Preview
+  bool _pocketMode = true; // true = OLED Pocket Lock, false = Live Card
   double _sliderVal = 0.0;
 
   void _unlock() {
@@ -57,7 +57,9 @@ class _RunLockScreenState extends State<RunLockScreen> {
                 child: SafeArea(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(18, 12, 18, 22),
-                    child: Column(
+                    child: LayoutBuilder(builder: (context, bounds) => SingleChildScrollView(
+                      child: ConstrainedBox(constraints: BoxConstraints(minHeight: bounds.maxHeight),
+                      child: Column(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         // Top Mode Switcher Pill
@@ -79,7 +81,7 @@ class _RunLockScreenState extends State<RunLockScreen> {
                                 },
                               ),
                               _ModeTab(
-                                label: tr ? 'Kilit Ekranı Widget' : 'Lock Widget',
+                                label: tr ? 'Canlı Kart' : 'Live Card',
                                 active: !_pocketMode,
                                 onTap: () {
                                   HapticFeedback.selectionClick();
@@ -92,10 +94,13 @@ class _RunLockScreenState extends State<RunLockScreen> {
 
                         if (_pocketMode) ...[
                           // OLED POCKET LOCK CONTENT
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            runSpacing: 6,
                             children: [
                               Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Container(
                                     width: 9,
@@ -137,7 +142,7 @@ class _RunLockScreenState extends State<RunLockScreen> {
                           Column(
                             children: [
                               Text(
-                                tr ? 'CANLI KOŞU SÜRESİ' : 'LIVE ELAPSED TIME',
+                                '${s.activityName} • ${tr ? 'Süre' : 'Elapsed'}',
                                 style: TextStyle(
                                   color: Colors.white.withValues(alpha: 0.55),
                                   fontSize: 12,
@@ -175,7 +180,7 @@ class _RunLockScreenState extends State<RunLockScreen> {
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
-                                    '$distPct% • 5K',
+                                    '$distPct% • 5 km',
                                     style: const TextStyle(color: CaloraColors.emeraldGlow, fontSize: 12, fontWeight: FontWeight.w800),
                                   ),
                                 ],
@@ -211,15 +216,15 @@ class _RunLockScreenState extends State<RunLockScreen> {
                                   Expanded(
                                     child: _OledTile(
                                       label: tr ? 'Aktif Kalori' : 'Active Burn',
-                                      value: '${s.runActiveKcal.round()} kcal',
+                                      value: '≈${s.runActiveKcal.round()} kcal',
                                       color: CaloraColors.coralLight,
                                     ),
                                   ),
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: _OledTile(
-                                      label: tr ? 'Rakım & Adım' : 'Elev & Steps',
-                                      value: '+${s.runElevationM.round()}m • ${s.runSteps}',
+                                      label: s.runActivity == CardioActivity.cycle ? (tr ? 'Tırmanış' : 'Ascent') : (tr ? 'Tırmanış / ≈ Adım' : 'Ascent / ≈ Steps'),
+                                      value: s.runActivity == CardioActivity.cycle ? '+${s.runElevationM.round()} m' : '+${s.runElevationM.round()}m • ${s.runSteps}',
                                       color: Colors.white,
                                       compact: true,
                                     ),
@@ -335,7 +340,6 @@ class _RunLockScreenState extends State<RunLockScreen> {
                                         value: _sliderVal,
                                         onChanged: (v) {
                                           setState(() => _sliderVal = v);
-                                          if (v >= 0.86) _unlock();
                                         },
                                         onChangeEnd: (v) {
                                           if (v >= 0.86) {
@@ -351,13 +355,13 @@ class _RunLockScreenState extends State<RunLockScreen> {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                tr ? 'Cepte yanlış dokunuş koruması • OLED pil tasarrufu aktif' : 'Pocket touch protection • OLED battery saver active',
+                                tr ? 'Cepte yanlış dokunuş koruması' : 'Pocket touch protection',
                                 style: TextStyle(color: Colors.white.withValues(alpha: 0.45), fontSize: 11.5),
                               ),
                             ],
                           ),
                         ] else ...[
-                          // MODE B: LOCK SCREEN LIVE NOTIFICATION WIDGET PREVIEW
+                          // In-app live workout card
                           Column(
                             children: [
                               Row(
@@ -407,7 +411,7 @@ class _RunLockScreenState extends State<RunLockScreen> {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            tr ? 'CALORA • CANLI KOŞU' : 'CALORA • LIVE RUN',
+                                            'Calora • ${s.activityName}',
                                             style: const TextStyle(color: CaloraColors.emeraldGlow, fontSize: 12, fontWeight: FontWeight.w900),
                                           ),
                                           Text(
@@ -435,7 +439,7 @@ class _RunLockScreenState extends State<RunLockScreen> {
                                     const SizedBox(width: 8),
                                     _WidgetCol(label: tr ? 'Tempo' : 'Pace', val: ScienceEngine.formatPace(s.runInstPaceSec, imperial: s.imperialUnits), color: CaloraColors.waterLight),
                                     const SizedBox(width: 8),
-                                    _WidgetCol(label: 'kcal', val: '${s.runActiveKcal.round()}', color: CaloraColors.coralLight),
+                                    _WidgetCol(label: 'kcal', val: '≈${s.runActiveKcal.round()}', color: CaloraColors.coralLight),
                                   ],
                                 ),
                                 const SizedBox(height: 14),
@@ -476,7 +480,7 @@ class _RunLockScreenState extends State<RunLockScreen> {
                                           padding: const EdgeInsets.symmetric(vertical: 11),
                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
                                         ),
-                                        child: Text(tr ? 'Koşuyu Aç ↗' : 'Open Run ↗', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                                        child: Text(tr ? 'Geri dön' : 'Return', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
                                       ),
                                     ),
                                   ],
@@ -485,21 +489,15 @@ class _RunLockScreenState extends State<RunLockScreen> {
                             ),
                           ),
 
-                          // Authentic Bottom Lock Shortcuts
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              _LockShortcutCircle(icon: Icons.flashlight_on_outlined),
-                              Text(
-                                tr ? 'Kilit Ekranı Widget Önizleme' : 'Lock Screen Widget Preview',
-                                style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12),
-                              ),
-                              _LockShortcutCircle(icon: Icons.camera_alt_outlined),
-                            ],
+                          Text(
+                            tr ? 'Android kilit ekranında görmek için bildirimlere ve konuma izin ver.'
+                               : 'Allow location and notifications to show your workout on the Android lock screen.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13),
                           ),
                         ],
                       ],
-                    ),
+                    )))),
                   ),
                 ),
               ),
@@ -598,32 +596,12 @@ class _WidgetCol extends StatelessWidget {
         decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(14)),
         child: Column(
           children: [
-            Text(val, style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w900)),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(val, style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w900))),
             const SizedBox(height: 2),
             Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 11.5)),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _LockShortcutCircle extends StatelessWidget {
-  final IconData icon;
-
-  const _LockShortcutCircle({required this.icon});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
-      ),
-      child: Icon(icon, color: Colors.white.withValues(alpha: 0.85), size: 20),
     );
   }
 }

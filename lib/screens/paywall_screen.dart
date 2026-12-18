@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
 import '../state/calora_state.dart';
-import '../widgets/calora_painters.dart';
 
 class PaywallScreen extends StatefulWidget {
   final CaloraState state;
@@ -24,13 +23,13 @@ class _PaywallScreenState extends State<PaywallScreen> {
 
     final perks = tr
         ? [
-            'Sınırsız AI Yemek Fotoğrafı & Barkod Tarama',
+            'Fotoğraf önizlemesi ve besin arama',
             'Gelişmiş 2024 MET GPS Koşu & Eğim Analizi',
             '%100 Reklamsız, Ultra Hızlı Deneyim',
             '30 Günlük Makro, Su & Aralıklı Oruç Raporları',
           ]
         : [
-            'Unlimited AI Meal Photo & Barcode Scans',
+            'Photo preview and food search',
             'Pro 2024 MET GPS Run & Grade Analytics',
             '100% Ad-Free, Distraction-Free Experience',
             'Deep 30-Day Macro, Water & Fasting Reports',
@@ -79,8 +78,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
               const SizedBox(height: 6),
               Text(
                 tr
-                    ? 'Sınırsız AI fotoğraf analizi, detaylı GPS verileri ve %100 reklamsız premium deneyim.'
-                    : 'Unlimited AI photo analysis, pro GPS telemetry, and 100% ad-free experience.',
+                    ? 'Pro özellikleri ve fiyatları önizlemedir. Abonelik başlatılmaz.'
+                    : 'Preview of planned features and pricing. No subscription will start.',
                 style: TextStyle(fontSize: 13, color: context.cInk2, height: 1.4),
               ),
               const SizedBox(height: 18),
@@ -186,10 +185,6 @@ class _PaywallScreenState extends State<PaywallScreen> {
                   onPressed: () {
                     HapticFeedback.mediumImpact();
                     Navigator.of(context).pop();
-                    showCaloraUndoPill(
-                      context,
-                      message: tr ? '✓ Calora Pro önizleme aktif edildi' : '✓ Calora Pro preview activated',
-                    );
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: CaloraColors.emerald,
@@ -198,7 +193,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                   ),
                   child: Text(
-                    tr ? '3 Gün Ücretsiz Başlat' : 'Start 3-Day Free Trial',
+                    tr ? 'Önizlemeyi kapat' : 'Close preview',
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
                   ),
                 ),

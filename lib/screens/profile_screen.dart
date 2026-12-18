@@ -17,7 +17,7 @@ class ProfileScreen extends StatelessWidget {
       animation: state,
       builder: (context, _) {
         final tr = CaloraI18n.isTR(state.region);
-        final initial = state.userName.isNotEmpty ? state.userName[0].toUpperCase() : 'K';
+        final initial = state.userName.isNotEmpty ? state.userName[0].toUpperCase() : 'C';
 
         return Scaffold(
           backgroundColor: context.cBg,
@@ -79,7 +79,7 @@ class ProfileScreen extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(state.userName, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: context.cInk)),
+                                  Text(state.userName.isEmpty ? (tr ? 'Profil' : 'Profile') : state.userName, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: context.cInk)),
                                   Text(
                                     'BMI ${state.targets.bmi.toStringAsFixed(1)} • ${state.heightCm.round()} cm',
                                     style: TextStyle(fontSize: 12.5, color: context.cInk2),
@@ -248,7 +248,7 @@ class ProfileScreen extends StatelessWidget {
                               children: [
                                 Text(tr ? 'Calora Pro’ya Geç' : 'Upgrade to Calora Pro', style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900)),
                                 Text(
-                                  tr ? 'Reklamsız + Sınırsız AI Tarama • ${CaloraI18n.yearlyPrice(state.region)}/yıl' : 'Ad-free + Unlimited AI • ${CaloraI18n.yearlyPrice(state.region)}/yr',
+                                  tr ? 'Pro önizlemesi • ${CaloraI18n.yearlyPrice(state.region)}/yıl' : 'Pro preview • ${CaloraI18n.yearlyPrice(state.region)}/yr',
                                   style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontSize: 12),
                                 ),
                               ],

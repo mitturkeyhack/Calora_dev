@@ -20,6 +20,7 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   late TextEditingController _nameCtrl;
+  late TextEditingController _ageCtrl;
   late TextEditingController _curWeightCtrl;
   late TextEditingController _targetWeightCtrl;
   late TextEditingController _heightCtrl;
@@ -28,16 +29,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   void initState() {
     super.initState();
+    _ageCtrl = TextEditingController(text: widget.state.ageYears?.toString() ?? '');
     _nameCtrl = TextEditingController(text: widget.state.userName);
-    _curWeightCtrl = TextEditingController(text: widget.state.currentWeightKg.toStringAsFixed(1));
-    _targetWeightCtrl = TextEditingController(text: widget.state.targetWeightKg.toStringAsFixed(1));
-    _heightCtrl = TextEditingController(text: widget.state.heightCm.round().toString());
+    _curWeightCtrl = TextEditingController(text: widget.isEditMode ? widget.state.currentWeightKg.toStringAsFixed(1) : '');
+    _targetWeightCtrl = TextEditingController(text: widget.isEditMode ? widget.state.targetWeightKg.toStringAsFixed(1) : '');
+    _heightCtrl = TextEditingController(text: widget.isEditMode ? widget.state.heightCm.round().toString() : '');
     _goal = widget.state.goalType;
   }
 
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _ageCtrl.dispose();
     _curWeightCtrl.dispose();
     _targetWeightCtrl.dispose();
     _heightCtrl.dispose();
@@ -50,6 +53,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _syncGoalFromWeights() {
     setState(() {
+      if (_curWeightCtrl.text.isEmpty || _targetWeightCtrl.text.isEmpty) return;
       if (_tarW < _curW - 0.5) {
         _goal = GoalType.lose;
       } else if (_tarW > _curW + 0.5) {
@@ -60,9 +64,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     });
   }
 
+  bool get _validMeasurements {
+    bool valid(TextEditingController field, double min, double max) {
+      final value = double.tryParse(field.text.replaceAll(',', '.'));
+      return value != null && value.isFinite && value >= min && value <= max;
+    }
+    final years = int.tryParse(_ageCtrl.text.trim());
+    if (_ageCtrl.text.trim().isNotEmpty && (years == null || years < 1 || years > 120)) return false;
+    return valid(_curWeightCtrl, 38, 220) && valid(_targetWeightCtrl, 38, 220)
+        && valid(_heightCtrl, 130, 225);
+  }
+
   void _submit() {
+    if (!_validMeasurements) {
+      final tr = CaloraI18n.isTR(widget.state.region);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr
+          ? 'Yaşını tam sayı olarak, kilonu ve hedefini 38–220 kg, boyunu 130–225 cm aralığında gir.'
+          : 'Enter age in whole years, weights between 38–220 kg and height between 130–225 cm.')));
+      return;
+    }
     widget.state.completeOnboarding(
       name: _nameCtrl.text,
+      age: int.tryParse(_ageCtrl.text.trim()),
       currentW: _curW.clamp(38.0, 220.0),
       targetW: _tarW.clamp(38.0, 220.0),
       height: _hCm.clamp(130.0, 225.0),
@@ -76,11 +99,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final tr = CaloraI18n.isTR(widget.state.region);
-    final preview = ScienceEngine.computeDailyTargets(
+    final preview = !_validMeasurements ? null : ScienceEngine.computeDailyTargets(
       currentWeightKg: _curW,
       targetWeightKg: _tarW,
       heightCm: _hCm,
       goalType: _goal,
+      ageYears: int.tryParse(_ageCtrl.text.trim()) ?? 29,
     );
 
     return Scaffold(
@@ -158,6 +182,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
+                    _NumberBox(
+                      label: tr ? 'Yaş (boşsa tahmin için 29 kullanılır)' : 'Age (estimates use 29 if empty)',
+                      controller: _ageCtrl,
+                      onChanged: () => setState(() {}),
+                    ),
+                    const SizedBox(height: 14),
                     Row(
                       children: [
                         Expanded(
@@ -215,7 +245,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Live Calculated Plan Preview Card
+              if (preview != null)
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(

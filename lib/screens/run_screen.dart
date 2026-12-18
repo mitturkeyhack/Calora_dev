@@ -45,7 +45,7 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
     widget.state.setTab(0);
     showCaloraUndoPill(
       context,
-      message: tr ? '✓ Koşu kaydedildi (+$burned aktif kcal)' : '✓ Workout saved (+$burned active kcal)',
+      message: tr ? '✓ Antrenman tamamlandı (+$burned aktif kcal)' : '✓ Workout complete (+$burned active kcal)',
     );
   }
 
@@ -84,7 +84,7 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
                         width: 7,
                         height: 7,
                         decoration: BoxDecoration(
-                          color: s.runActive ? CaloraColors.emerald : CaloraColors.amber,
+                          color: s.gpsSignalLive ? CaloraColors.emerald : CaloraColors.amber,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -184,7 +184,7 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
-                          '⚡ ${s.runCurrentMet.toStringAsFixed(1)} MET • ${s.runCadence} spm',
+                          s.runCurrentMet > 0 ? '≈ ${s.runCurrentMet.toStringAsFixed(1)} MET' : 'MET —',
                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
                         ),
                       ),
@@ -205,9 +205,10 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
               ),
               child: Column(
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.end,
+                    runSpacing: 8,
                     children: [
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -275,8 +276,8 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
                       const SizedBox(width: 8),
                       Expanded(
                         child: _TelemetryTile(
-                          label: s.runActivity == CardioActivity.cycle ? (tr ? 'Kadans' : 'Cadence') : (tr ? 'Adım' : 'Steps'),
-                          value: s.runActivity == CardioActivity.cycle ? '${s.runCadence} rpm' : '${s.runSteps}',
+                          label: s.runActivity == CardioActivity.cycle ? (tr ? 'Hız' : 'Speed') : (tr ? 'Tahmini adım' : 'Est. steps'),
+                          value: s.runActivity == CardioActivity.cycle ? s.gpsSignalLive ? '${ScienceEngine.formatDist(s.runCurrentSpeedKmh, imperial: s.imperialUnits)}/h' : '—' : '${s.runSteps}',
                         ),
                       ),
                     ],
@@ -298,7 +299,7 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
                           child: Text(
                             s.runActive
                                 ? (tr ? '⏸ Duraklat' : '⏸ Pause')
-                                : (tr ? '▶ Koşuyu Başlat' : '▶ Start Run'),
+                                : (s.runSeconds > 0 ? (tr ? '▶ Devam Et' : '▶ Resume') : (tr ? '▶ Başlat' : '▶ Start')),
                             style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
                           ),
                         ),
@@ -337,14 +338,16 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
               ),
               child: Column(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    runSpacing: 6,
                     children: [
                       Text(
                         tr ? 'Tempo & Rakım Profili' : 'Pace & Elevation Profile',
                         style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: context.cInk),
                       ),
                       Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           _DotLegend(color: CaloraColors.emerald, label: tr ? 'Tempo' : 'Pace'),
                           const SizedBox(width: 10),
@@ -402,7 +405,7 @@ class _ActivityBtn extends StatelessWidget {
             children: [
               Text(icon, style: const TextStyle(fontSize: 15)),
               const SizedBox(width: 6),
-              Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: active ? Colors.white : context.cInk)),
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: active ? Colors.white : context.cInk)))),
             ],
           ),
         ),
@@ -423,10 +426,11 @@ class _TelemetryTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(color: context.cSurface2, borderRadius: BorderRadius.circular(14)),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: TextStyle(fontSize: 12, color: context.cInk2)),
+          const SizedBox(height: 4),
           Text(
             value,
             style: TextStyle(
