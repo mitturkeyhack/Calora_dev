@@ -56,10 +56,11 @@ void main() {
     await tester.tap(lock);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 550));
-    final slider = find.byType(Slider);
+    final slider = find.byKey(const ValueKey('pocket-unlock-thumb'));
     await tester.dragFrom(
         tester.getTopLeft(slider) + const Offset(24, 24), const Offset(304, 0));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 180));
     await tester.pump(const Duration(milliseconds: 550));
     expect(lock, findsOneWidget);
     expect(find.byType(RunLockScreen), findsNothing);

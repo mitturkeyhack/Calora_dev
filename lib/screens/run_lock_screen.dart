@@ -4,6 +4,7 @@ import '../core/i18n.dart';
 import '../core/science_engine.dart';
 import '../core/theme.dart';
 import '../state/calora_state.dart';
+import '../widgets/pocket_unlock.dart';
 
 class RunLockScreen extends StatefulWidget {
   final CaloraState state;
@@ -16,7 +17,6 @@ class RunLockScreen extends StatefulWidget {
 
 class _RunLockScreenState extends State<RunLockScreen> {
   bool _pocketMode = true; // true = OLED Pocket Lock, false = Live Card
-  double _sliderVal = 0.0;
 
   bool _closing = false;
 
@@ -292,77 +292,12 @@ class _RunLockScreenState extends State<RunLockScreen> {
                             ),
                           ),
 
-                          // Real Tactile Slide-to-Unlock Bar
-                          Column(
-                            children: [
-                              Container(
-                                height: 58,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.08),
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
-                                ),
-                                child: Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: FractionallySizedBox(
-                                        widthFactor: (_sliderVal + 0.14).clamp(0.0, 1.0),
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color: CaloraColors.emerald.withValues(alpha: 0.32),
-                                            borderRadius: BorderRadius.circular(999),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    Opacity(
-                                      opacity: (1.0 - _sliderVal * 1.6).clamp(0.0, 1.0),
-                                      child: Padding(
-                                        padding: const EdgeInsets.only(left: 28),
-                                        child: Text(
-                                          tr ? 'Kilidi açmak için kaydır →' : 'Slide to unlock →',
-                                          style: TextStyle(
-                                            color: Colors.white.withValues(alpha: 0.85),
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SliderTheme(
-                                      data: SliderTheme.of(context).copyWith(
-                                        trackHeight: 54,
-                                        activeTrackColor: Colors.transparent,
-                                        inactiveTrackColor: Colors.transparent,
-                                        thumbColor: CaloraColors.emerald,
-                                        overlayColor: CaloraColors.emerald.withValues(alpha: 0.2),
-                                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 23),
-                                      ),
-                                      child: Slider(
-                                        value: _sliderVal,
-                                        onChanged: (v) {
-                                          setState(() => _sliderVal = v);
-                                        },
-                                        onChangeEnd: (v) {
-                                          if (v >= 0.86) {
-                                            _unlock();
-                                          } else {
-                                            setState(() => _sliderVal = 0.0);
-                                          }
-                                        },
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                tr ? 'Cepte yanlış dokunuş koruması' : 'Pocket touch protection',
-                                style: TextStyle(color: Colors.white.withValues(alpha: 0.45), fontSize: 11.5),
-                              ),
-                            ],
+                          Padding(
+                            padding: const EdgeInsets.only(top: 16),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 440),
+                              child: PocketUnlock(tr: tr, onUnlocked: _unlock),
+                            ),
                           ),
                         ] else ...[
                           // In-app live workout card
