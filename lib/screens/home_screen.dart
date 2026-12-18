@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/i18n.dart';
 import '../core/science_engine.dart';
 import '../core/theme.dart';
@@ -31,7 +31,7 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Tier 1: Date + Streak + PRO + Top-Right Profile Avatar
+            // Tier 1: Date + PRO + Top-Right Profile Avatar
             Row(
               children: [
                 Expanded(
@@ -41,12 +41,6 @@ class HomeScreen extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(color: context.cAmberSoft, borderRadius: BorderRadius.circular(999)),
-                  child: Text('🔥 12', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.cAmber)),
-                ),
-                const SizedBox(width: 6),
                 GestureDetector(
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => PaywallScreen(state: state)),
@@ -321,7 +315,7 @@ class HomeScreen extends StatelessWidget {
                             style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: context.cInk, fontFeatures: const [FontFeature.tabularFigures()]),
                           ),
                           Text(
-                            state.fastingActive ? (tr ? '🔥 Yağ Yakımı' : '🔥 Fat Burn') : (tr ? 'Duraklatıldı' : 'Paused'),
+                            CaloraI18n.fastingStatus(state.fastingActive, state.fastingSeconds, state.region),
                             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.cAmber),
                           ),
                           const SizedBox(height: 10),
@@ -413,7 +407,7 @@ class HomeScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${mealSlotLabel(meal.slot, state.region)} • P ${meal.protein.round()}g • K ${meal.carbs.round()}g • Y ${meal.fat.round()}g',
+                                  '${mealSlotLabel(meal.slot, state.region)} • P ${meal.protein.round()}g • ${tr ? 'K' : 'C'} ${meal.carbs.round()}g • ${tr ? 'Y' : 'F'} ${meal.fat.round()}g',
                                   style: TextStyle(fontSize: 11.5, color: context.cInk2),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -509,7 +503,7 @@ class _MiniKcalTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(fontSize: 11.5, color: context.cInk2)),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: TextStyle(fontSize: 11.5, color: context.cInk2))),
           Text(value, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: color)),
         ],
       ),

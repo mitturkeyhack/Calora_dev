@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
 import '../state/calora_state.dart';
@@ -46,17 +46,14 @@ class _WaterScreenState extends State<WaterScreen> with SingleTickerProviderStat
         final s = widget.state;
         final tr = CaloraI18n.isTR(s.region);
         final pct = ((s.waterMl / s.targets.waterMl) * 100).round().clamp(0, 100);
-        final fill = (s.waterMl / s.targets.waterMl).clamp(0.05, 1.0);
+        final fill = (s.waterMl / s.targets.waterMl).clamp(0.0, 1.0);
 
+        final days = s.week;
         final week = [
-          ('Pzt', 2.2, false),
-          ('Sal', 2.5, false),
-          ('Çar', 1.9, false),
-          ('Per', 2.6, false),
-          ('Cum', 2.3, false),
-          ('Cmt', 2.1, false),
-          (tr ? 'Bugün' : 'Today', s.waterMl / 1000.0, true),
+          for (final day in days)
+            (CaloraI18n.shortDay(day, s.region), s.waterOn(day), day == days.last),
         ];
+        final scale = week.fold(s.targets.waterMl, (v, item) => math.max(v, item.$2));
 
         return Scaffold(
           backgroundColor: context.cBg,
@@ -140,26 +137,25 @@ class _WaterScreenState extends State<WaterScreen> with SingleTickerProviderStat
                                     ),
                                   ),
                                 ),
-                                Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      '${s.waterMl} ml',
-                                      style: TextStyle(
-                                        fontSize: 26,
-                                        fontWeight: FontWeight.w900,
-                                        color: pct > 52 ? Colors.white : context.cInk,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: context.cSurface.withValues(alpha: 0.94),
+                                    borderRadius: BorderRadius.circular(18),
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        '${s.waterMl} ml',
+                                        style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: context.cInk),
                                       ),
-                                    ),
-                                    Text(
-                                      '/ ${s.targets.waterMl} ml',
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: pct > 52 ? Colors.white.withValues(alpha: 0.9) : context.cInk2,
+                                      Text(
+                                        '/ ${s.targets.waterMl} ml',
+                                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: context.cInk2),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
@@ -197,7 +193,7 @@ class _WaterScreenState extends State<WaterScreen> with SingleTickerProviderStat
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(tr ? 'Son 7 Günlük Su Tüketimi' : '7-Day Hydration', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.cInk)),
+                            Text(tr ? 'Son 7 gün (ml)' : 'Last 7 days (ml)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.cInk)),
                             Text('${(s.targets.waterMl / 1000).toStringAsFixed(2)} L', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.cWater)),
                           ],
                         ),
@@ -207,15 +203,17 @@ class _WaterScreenState extends State<WaterScreen> with SingleTickerProviderStat
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: week.map((item) {
-                              final frac = (item.$2 / 3.2).clamp(0.08, 1.0);
+                              final frac = item.$2 / scale;
                               return Expanded(
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.end,
                                   children: [
+                                    if (item.$2 > 0)
+                                      FittedBox(child: Text('${item.$2}', style: TextStyle(fontSize: 11, color: context.cInk2))),
                                     AnimatedContainer(
                                       duration: const Duration(milliseconds: 260),
                                       width: 24,
-                                      height: 92 * frac,
+                                      height: 80 * frac,
                                       decoration: BoxDecoration(
                                         color: item.$3 ? CaloraColors.water : context.cWaterSoft,
                                         borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),

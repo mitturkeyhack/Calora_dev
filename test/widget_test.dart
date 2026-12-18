@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:calora/core/i18n.dart';
 import 'package:calora/core/science_engine.dart';
@@ -43,6 +44,7 @@ void main() {
   });
 
   testWidgets('CaloraApp renders onboarding cleanly', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const CaloraApp());
     await tester.pump();
     expect(find.text('Calora'), findsOneWidget);

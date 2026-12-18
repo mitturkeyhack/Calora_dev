@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../core/i18n.dart';
 import '../core/science_engine.dart';
@@ -126,7 +126,9 @@ class _RunLockScreenState extends State<RunLockScreen> {
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
-                                  'GPS ±${s.gpsAccuracyM}m • ${s.runCurrentMet.toStringAsFixed(1)} MET',
+                                  s.gpsSignalLive
+                                      ? 'GPS ±${s.gpsAccuracyM}m • ${s.runCurrentMet.toStringAsFixed(1)} MET'
+                                      : (tr ? 'GPS yok' : 'No GPS'),
                                   style: const TextStyle(color: Color(0xFFD1FAE5), fontSize: 12, fontWeight: FontWeight.w700),
                                 ),
                               ),
@@ -411,7 +413,9 @@ class _RunLockScreenState extends State<RunLockScreen> {
                                             style: const TextStyle(color: CaloraColors.emeraldGlow, fontSize: 12, fontWeight: FontWeight.w900),
                                           ),
                                           Text(
-                                            'GPS ±${s.gpsAccuracyM}m • ${s.runCurrentMet.toStringAsFixed(1)} MET',
+                                            s.gpsSignalLive
+                                                ? 'GPS ±${s.gpsAccuracyM}m • ${s.runCurrentMet.toStringAsFixed(1)} MET'
+                                                : (tr ? 'GPS yok' : 'No GPS'),
                                             style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 11.5),
                                           ),
                                         ],

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/i18n.dart';
 import '../core/science_engine.dart';
 import '../core/theme.dart';
@@ -54,9 +54,9 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
     final s = widget.state;
     final tr = CaloraI18n.isTR(s.region);
 
-    final gpsBadgeText = s.runActive
-        ? (tr ? 'Akıllı GPS • ±${s.gpsAccuracyM}m' : 'Smart GPS • ±${s.gpsAccuracyM}m')
-        : (tr ? 'Akıllı GPS Hazır' : 'Smart GPS Ready');
+    final gpsBadgeText = s.gpsSignalLive
+        ? 'GPS ±${s.gpsAccuracyM} m'
+        : s.runActive ? (tr ? 'GPS yok' : 'No GPS') : (tr ? 'GPS kapalı' : 'GPS off');
 
     return SafeArea(
       bottom: false,
@@ -84,7 +84,7 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
                         width: 7,
                         height: 7,
                         decoration: BoxDecoration(
-                          color: s.runActive ? CaloraColors.emerald : CaloraColors.amber,
+                          color: s.gpsSignalLive ? CaloraColors.emerald : CaloraColors.amber,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -139,6 +139,17 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
             ),
             const SizedBox(height: 12),
 
+            if (s.runActive && !s.gpsSignalLive)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  tr
+                      ? 'GPS sinyali yok. Yalnızca süre ölçülüyor. Konum iznini ve GPS ayarlarını kontrol et.'
+                      : 'No GPS signal. Only time is tracked. Check location permission and GPS settings.',
+                  style: TextStyle(color: context.cInk2, fontSize: 13),
+                ),
+              ),
+
             // Tactical Vector GPS Route Map
             ClipRRect(
               borderRadius: BorderRadius.circular(24),
@@ -184,7 +195,10 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
-                          '⚡ ${s.runCurrentMet.toStringAsFixed(1)} MET • ${s.runCadence} spm',
+                          s.runCurrentMet == 0
+                              ? (tr ? 'Hareket bekleniyor' : 'Waiting for movement')
+                              : '${s.runCurrentMet.toStringAsFixed(1)} MET'
+                                  '${s.runActivity == CardioActivity.cycle ? "" : " • ~${s.runCadence} spm"}',
                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
                         ),
                       ),
@@ -205,9 +219,11 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
               ),
               child: Column(
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.end,
+                    spacing: 8,
+                    runSpacing: 4,
                     children: [
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -275,8 +291,8 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
                       const SizedBox(width: 8),
                       Expanded(
                         child: _TelemetryTile(
-                          label: s.runActivity == CardioActivity.cycle ? (tr ? 'Kadans' : 'Cadence') : (tr ? 'Adım' : 'Steps'),
-                          value: s.runActivity == CardioActivity.cycle ? '${s.runCadence} rpm' : '${s.runSteps}',
+                          label: s.runActivity == CardioActivity.cycle ? (tr ? 'Hız' : 'Speed') : (tr ? 'Adım' : 'Steps'),
+                          value: s.runActivity == CardioActivity.cycle ? '${s.runCurrentSpeedKmh.toStringAsFixed(1)} km/h' : '${s.runSteps}',
                         ),
                       ),
                     ],
@@ -306,7 +322,7 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
                       const SizedBox(width: 8),
                       Expanded(
                         child: ElevatedButton(
-                          onPressed: _finishRun,
+                          onPressed: s.runActive || s.runSeconds > 0 ? _finishRun : null,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: context.cEmeraldSoft,
                             foregroundColor: context.cEmerald,
@@ -337,14 +353,17 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
               ),
               child: Column(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 8,
+                    runSpacing: 4,
                     children: [
                       Text(
                         tr ? 'Tempo & Rakım Profili' : 'Pace & Elevation Profile',
                         style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: context.cInk),
                       ),
                       Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           _DotLegend(color: CaloraColors.emerald, label: tr ? 'Tempo' : 'Pace'),
                           const SizedBox(width: 10),
@@ -357,10 +376,12 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
                   SizedBox(
                     height: 96,
                     width: double.infinity,
-                    child: CustomPaint(
+                    child: s.paceHistory.isEmpty
+                        ? Center(child: Text(tr ? 'İlk kilometreden sonra gösterilir.' : 'Available after the first kilometre.'))
+                        : CustomPaint(
                       painter: PaceElevationPainter(
-                        paceSec: s.paceHistory,
-                        elevM: s.elevHistory,
+                        paceSec: List.of(s.paceHistory),
+                        elevM: List.of(s.elevHistory),
                         labelColor: context.cInk3,
                       ),
                     ),
@@ -421,8 +442,10 @@ class _TelemetryTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(color: context.cSurface2, borderRadius: BorderRadius.circular(14)),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 6,
         children: [
           Text(label, style: TextStyle(fontSize: 12, color: context.cInk2)),
           Text(
@@ -449,6 +472,7 @@ class _DotLegend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
         const SizedBox(width: 4),

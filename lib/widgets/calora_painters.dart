@@ -1,5 +1,6 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import '../core/theme.dart';
 import '../state/calora_state.dart';
 
@@ -114,6 +115,7 @@ class WaterWavePainter extends CustomPainter {
     final clipPath = Path()..addOval(Rect.fromLTWH(0, 0, size.width, size.height));
     canvas.clipPath(clipPath);
 
+    if (fillFraction == 0) return;
     final baseHeight = size.height * (1.0 - fillFraction.clamp(0.05, 0.96));
 
     // Back lighter wave
@@ -198,12 +200,12 @@ class GpsMapPainter extends CustomPainter {
     canvas.drawLine(Offset(size.width * 0.26, 0), Offset(size.width * 0.29, size.height), roadPaint);
     canvas.drawLine(Offset(size.width * 0.52, 0), Offset(size.width * 0.49, size.height), roadPaint);
 
-    // Route path (real GPS points when >= 2, else sleek preview track)
+    if (points.length < 2) return;
     final route = Path();
     Offset startPt;
     Offset endPt;
 
-    if (points.length >= 2) {
+    {
       double minLat = points.first.lat, maxLat = points.first.lat;
       double minLon = points.first.lon, maxLon = points.first.lon;
       for (final p in points) {
@@ -221,25 +223,14 @@ class GpsMapPainter extends CustomPainter {
       }).toList();
       route.moveTo(mapped.first.dx, mapped.first.dy);
       for (int i = 1; i < mapped.length; i++) {
-        route.lineTo(mapped[i].dx, mapped[i].dy);
+        if (points[i].startsSegment) {
+          route.moveTo(mapped[i].dx, mapped[i].dy);
+        } else {
+          route.lineTo(mapped[i].dx, mapped[i].dy);
+        }
       }
       startPt = mapped.first;
       endPt = mapped.last;
-    } else {
-      startPt = Offset(size.width * 0.14, size.height * 0.80);
-      endPt = Offset(size.width * 0.56, size.height * 0.72);
-      route
-        ..moveTo(startPt.dx, startPt.dy)
-        ..cubicTo(
-          size.width * 0.22, size.height * 0.56,
-          size.width * 0.30, size.height * 0.28,
-          size.width * 0.48, size.height * 0.30,
-        )
-        ..cubicTo(
-          size.width * 0.64, size.height * 0.32,
-          size.width * 0.68, size.height * 0.64,
-          endPt.dx, endPt.dy,
-        );
     }
 
     canvas.drawPath(
@@ -306,11 +297,16 @@ class PaceElevationPainter extends CustomPainter {
     final elevPath = Path();
     final pacePath = Path();
     final paceOffsets = <Offset>[];
+    if (paceSec.isEmpty || elevM.isEmpty) return;
+    final fastest = paceSec.reduce(math.min);
+    final slowest = paceSec.reduce(math.max);
+    final range = math.max(1.0, slowest - fastest);
+    final maxGain = elevM.fold(1.0, math.max);
 
     for (int i = 0; i < paceSec.length; i++) {
       final x = 14 + i * stepX;
-      final py = (chartH - ((400 - paceSec[i]) / 90) * (chartH - 12)).clamp(8.0, chartH - 6);
-      final ey = (chartH - (elevM[i % elevM.length] / 60) * (chartH - 18)).clamp(14.0, chartH);
+      final py = (chartH - ((slowest - paceSec[i]) / range) * (chartH - 12)).clamp(8.0, chartH - 6);
+      final ey = (chartH - (elevM[i] / maxGain) * (chartH - 18)).clamp(14.0, chartH);
       paceOffsets.add(Offset(x, py));
       if (i == 0) {
         pacePath.moveTo(x, py);
@@ -341,10 +337,11 @@ class PaceElevationPainter extends CustomPainter {
       final pt = paceOffsets[i];
       canvas.drawCircle(pt, 4, Paint()..color = CaloraColors.emerald);
       canvas.drawCircle(pt, 2, Paint()..color = Colors.white);
+      if (i % (paceOffsets.length / 7).ceil() != 0) continue;
       final tp = TextPainter(
         text: TextSpan(
           text: '${i + 1}K',
-          style: TextStyle(color: labelColor, fontSize: 11, fontWeight: FontWeight.w600),
+          style: TextStyle(fontFamily: 'Roboto', color: labelColor, fontSize: 11, fontWeight: FontWeight.w600),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -353,7 +350,8 @@ class PaceElevationPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant PaceElevationPainter old) => false;
+  bool shouldRepaint(covariant PaceElevationPainter old) =>
+      !listEquals(old.paceSec, paceSec) || !listEquals(old.elevM, elevM) || old.labelColor != labelColor;
 }
 
 /// 5. Weekly Calorie Area Chart
@@ -374,10 +372,11 @@ class WeeklyCalorieChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final chartH = size.height - 22;
     final stepX = (size.width - 32) / math.max(1, values.length - 1);
+    final peak = values.fold(1, math.max);
     final pts = <Offset>[];
     for (int i = 0; i < values.length; i++) {
       final x = 16 + i * stepX;
-      final norm = ((values[i] - 1500) / 800.0).clamp(0.05, 0.95);
+      final norm = values[i] / peak;
       final y = chartH - norm * (chartH - 12);
       pts.add(Offset(x, y));
     }
@@ -419,6 +418,7 @@ class WeeklyCalorieChartPainter extends CustomPainter {
         text: TextSpan(
           text: labels[i],
           style: TextStyle(
+            fontFamily: 'Roboto',
             color: isSel ? CaloraColors.emerald : textColor,
             fontSize: 11.5,
             fontWeight: isSel ? FontWeight.w800 : FontWeight.w500,
@@ -431,7 +431,10 @@ class WeeklyCalorieChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant WeeklyCalorieChartPainter old) => old.selectedIndex != selectedIndex;
+  bool shouldRepaint(covariant WeeklyCalorieChartPainter old) => old.selectedIndex != selectedIndex ||
+      !listEquals(old.values, values) ||
+      !listEquals(old.labels, labels) ||
+      old.textColor != textColor;
 }
 
 /// 6. Macro Donut Chart
@@ -462,6 +465,9 @@ class MacroDonutPainter extends CustomPainter {
       start += sweep;
     }
 
+    if (proteinRatio + carbsRatio + fatRatio == 0) {
+      drawSeg(1, CaloraColors.lightInk3.withValues(alpha: 0.2));
+    }
     drawSeg(proteinRatio, CaloraColors.emerald);
     drawSeg(carbsRatio, CaloraColors.amber);
     drawSeg(fatRatio, CaloraColors.coral);
@@ -469,5 +475,5 @@ class MacroDonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant MacroDonutPainter old) =>
-      old.proteinRatio != proteinRatio || old.carbsRatio != carbsRatio;
+      old.proteinRatio != proteinRatio || old.carbsRatio != carbsRatio || old.fatRatio != fatRatio;
 }

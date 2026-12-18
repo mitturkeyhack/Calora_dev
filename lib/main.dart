@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'core/i18n.dart';
 import 'core/theme.dart';
@@ -43,9 +43,11 @@ class _CaloraAppState extends State<CaloraApp> {
           theme: CaloraTheme.light(),
           darkTheme: CaloraTheme.dark(),
           themeMode: _state.themeMode,
-          home: _state.onboardingDone
-              ? _CaloraMainShell(state: _state)
-              : OnboardingScreen(state: _state),
+          home: !_state.loaded
+              ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+              : _state.onboardingDone
+                  ? _CaloraMainShell(state: _state)
+                  : OnboardingScreen(state: _state),
         );
       },
     );
@@ -72,7 +74,10 @@ class _CaloraMainShell extends StatelessWidget {
       backgroundColor: context.cBg,
       body: IndexedStack(
         index: state.currentTabIndex,
-        children: screens,
+        children: [
+          for (var i = 0; i < screens.length; i++)
+            TickerMode(enabled: state.currentTabIndex == i, child: screens[i]),
+        ],
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
@@ -98,7 +103,7 @@ class _CaloraMainShell extends StatelessWidget {
                   active: state.currentTabIndex == 1,
                   onTap: () => state.setTab(1),
                 ),
-                // Prominent Center AI Camera Scan Tab
+                // Center photo tab
                 GestureDetector(
                   onTap: () => state.setTab(2),
                   child: Container(
@@ -119,7 +124,7 @@ class _CaloraMainShell extends StatelessWidget {
                         const Icon(Icons.center_focus_weak_rounded, color: Colors.white, size: 19),
                         const SizedBox(width: 5),
                         Text(
-                          tr ? 'AI Tara' : 'Scan',
+                          tr ? 'Foto' : 'Photo',
                           style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900),
                         ),
                       ],

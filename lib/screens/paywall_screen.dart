@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
 import '../state/calora_state.dart';
-import '../widgets/calora_painters.dart';
 
 class PaywallScreen extends StatefulWidget {
   final CaloraState state;
@@ -73,14 +72,14 @@ class _PaywallScreenState extends State<PaywallScreen> {
               const SizedBox(height: 16),
 
               Text(
-                tr ? 'Hedefine 2x Daha Hızlı Ulaş' : 'Reach Your Goal 2x Faster',
+                tr ? 'Calora Pro önizlemesi' : 'Calora Pro preview',
                 style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, height: 1.15, color: context.cInk),
               ),
               const SizedBox(height: 6),
               Text(
                 tr
-                    ? 'Sınırsız AI fotoğraf analizi, detaylı GPS verileri ve %100 reklamsız premium deneyim.'
-                    : 'Unlimited AI photo analysis, pro GPS telemetry, and 100% ad-free experience.',
+                    ? 'Planlanan özellikler ve örnek fiyatlar. Abonelik henüz kullanıma açık değil.'
+                    : 'Planned features and sample pricing. Subscriptions are not available yet.',
                 style: TextStyle(fontSize: 13, color: context.cInk2, height: 1.4),
               ),
               const SizedBox(height: 18),
@@ -183,14 +182,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () {
-                    HapticFeedback.mediumImpact();
-                    Navigator.of(context).pop();
-                    showCaloraUndoPill(
-                      context,
-                      message: tr ? '✓ Calora Pro önizleme aktif edildi' : '✓ Calora Pro preview activated',
-                    );
-                  },
+                  onPressed: () => Navigator.of(context).pop(),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: CaloraColors.emerald,
                     foregroundColor: Colors.white,
@@ -198,7 +190,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                   ),
                   child: Text(
-                    tr ? '3 Gün Ücretsiz Başlat' : 'Start 3-Day Free Trial',
+                    tr ? 'Önizlemeyi kapat' : 'Close preview',
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
                   ),
                 ),
@@ -206,7 +198,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
               const SizedBox(height: 10),
               Center(
                 child: Text(
-                  tr ? 'Şeffaf fiyatlandırma • İstediğin an tek tıkla iptal.' : 'Transparent pricing • Cancel anytime in 1 tap.',
+                  tr ? 'Önizleme • Satın alma henüz açık değil.' : 'Preview • Purchases are not yet available.',
                   style: TextStyle(fontSize: 12, color: context.cInk2),
                 ),
               ),

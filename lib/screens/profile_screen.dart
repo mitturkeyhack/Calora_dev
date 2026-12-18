@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/i18n.dart';
 import '../core/science_engine.dart';
 import '../core/theme.dart';
@@ -179,13 +179,13 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
 
-                  // Preferences Toggles Card
-                  Container(
-                    decoration: BoxDecoration(
-                      color: context.cSurface,
+                  Material(
+                    color: context.cSurface,
+                    shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: context.cBorder),
+                      side: BorderSide(color: context.cBorder),
                     ),
+                    clipBehavior: Clip.antiAlias,
                     child: Column(
                       children: [
                         SwitchListTile(
@@ -203,6 +203,7 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         Divider(height: 1, color: context.cBorder),
                         SwitchListTile(
+                          subtitle: Text(tr ? 'Yalnızca tercih kaydedilir' : 'Preference only'),
                           title: Text(tr ? 'Akıllı Su Hatırlatıcıları' : 'Smart Water Reminders', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.cInk)),
                           value: state.notifWater,
                           activeThumbColor: CaloraColors.emerald,
@@ -210,6 +211,7 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         Divider(height: 1, color: context.cBorder),
                         SwitchListTile(
+                          subtitle: Text(tr ? 'Yalnızca tercih kaydedilir' : 'Preference only'),
                           title: Text(tr ? 'Oruç Faz Bildirimleri' : 'Fasting Phase Alerts', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.cInk)),
                           value: state.notifFasting,
                           activeThumbColor: CaloraColors.emerald,
@@ -217,6 +219,7 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         Divider(height: 1, color: context.cBorder),
                         SwitchListTile(
+                          subtitle: Text(tr ? 'Yalnızca tercih kaydedilir' : 'Preference only'),
                           title: Text(tr ? 'Google Health Connect Senkronu' : 'Health Connect Sync', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.cInk)),
                           value: state.healthSync,
                           activeThumbColor: CaloraColors.emerald,
@@ -246,9 +249,9 @@ class ProfileScreen extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(tr ? 'Calora Pro’ya Geç' : 'Upgrade to Calora Pro', style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900)),
+                                Text(tr ? 'Calora Pro önizlemesi' : 'Calora Pro preview', style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900)),
                                 Text(
-                                  tr ? 'Reklamsız + Sınırsız AI Tarama • ${CaloraI18n.yearlyPrice(state.region)}/yıl' : 'Ad-free + Unlimited AI • ${CaloraI18n.yearlyPrice(state.region)}/yr',
+                                  tr ? 'Örnek yıllık fiyat • ${CaloraI18n.yearlyPrice(state.region)}/yıl' : 'Sample annual price • ${CaloraI18n.yearlyPrice(state.region)}/yr',
                                   style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontSize: 12),
                                 ),
                               ],

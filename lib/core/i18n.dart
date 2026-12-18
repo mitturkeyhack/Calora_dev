@@ -72,6 +72,19 @@ class CaloraI18n {
     return tr ? 'İyi geceler' : 'Good Night';
   }
 
+  static String shortDay(DateTime day, AppRegion region) {
+    const turkish = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+    const english = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return (isTR(region) ? turkish : english)[day.weekday - 1];
+  }
+
+  static String fastingStatus(bool active, int seconds, AppRegion region) {
+    final tr = isTR(region);
+    if (active) return tr ? 'Devam ediyor' : 'In progress';
+    if (seconds > 0) return tr ? 'Duraklatıldı' : 'Paused';
+    return tr ? 'Başlamadı' : 'Not started';
+  }
+
   static String formattedToday(AppRegion region) {
     final now = DateTime.now();
     if (isTR(region)) {

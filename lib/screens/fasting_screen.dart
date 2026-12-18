@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/i18n.dart';
 import '../core/science_engine.dart';
 import '../core/theme.dart';
@@ -17,11 +17,12 @@ class FastingScreen extends StatelessWidget {
     final progress = (state.fastingSeconds / (planHours * 3600.0)).clamp(0.0, 1.0);
     final currentHours = state.fastingSeconds / 3600.0;
 
+    final unit = tr ? 'sa' : 'h';
     final phases = [
-      ('0–4s', tr ? 'Kan Şekeri Dengesi' : 'Blood Sugar Stabilizes', currentHours >= 4, currentHours < 4),
-      ('4–12s', tr ? 'Glikojen Tüketimi' : 'Glycogen Depletion', currentHours >= 12, currentHours >= 4 && currentHours < 12),
-      ('12–16s', tr ? 'Aktif Yağ Yakımı (Ketoz)' : 'Active Fat Burn', currentHours >= 16, currentHours >= 12 && currentHours < 16),
-      ('16s+', tr ? 'Hücresel Yenilenme (Otofaji)' : 'Autophagy Renewal', false, currentHours >= 16),
+      ('0–4 $unit', tr ? 'Kan Şekeri Dengesi' : 'Blood Sugar Stabilizes', currentHours >= 4, currentHours > 0 && currentHours < 4),
+      ('4–12 $unit', tr ? 'Glikojen Tüketimi' : 'Glycogen Depletion', currentHours >= 12, currentHours >= 4 && currentHours < 12),
+      ('12–16 $unit', tr ? 'Aktif Yağ Yakımı (Ketoz)' : 'Active Fat Burn', currentHours >= 16, currentHours >= 12 && currentHours < 16),
+      ('16 $unit+', tr ? 'Hücresel Yenilenme (Otofaji)' : 'Autophagy Renewal', false, currentHours >= 16),
     ];
 
     return SafeArea(
@@ -34,11 +35,11 @@ class FastingScreen extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(tr ? 'Aralıklı Oruç' : 'Intermittent Fasting', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: context.cInk)),
+                Expanded(child: Text(tr ? 'Aralıklı Oruç' : 'Intermittent Fasting', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: context.cInk))),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(color: context.cAmberSoft, borderRadius: BorderRadius.circular(999)),
-                  child: Text(tr ? '🔥 Yağ Yakımı' : '🔥 Fat Burn', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.cAmber)),
+                  child: Text(CaloraI18n.fastingStatus(state.fastingActive, state.fastingSeconds, state.region), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.cAmber)),
                 ),
               ],
             ),
@@ -145,11 +146,18 @@ class FastingScreen extends StatelessWidget {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                       child: Text(
-                        state.fastingActive ? (tr ? 'Orucu Duraklat' : 'Pause Fast') : (tr ? 'Orucu Başlat' : 'Start Fast'),
+                        state.fastingActive ? (tr ? 'Orucu Duraklat' : 'Pause Fast') : state.fastingSeconds > 0
+                            ? (tr ? 'Devam Et' : 'Resume Fast')
+                            : (tr ? 'Orucu Başlat' : 'Start Fast'),
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
                       ),
                     ),
                   ),
+                  if (!state.fastingActive && state.fastingSeconds > 0)
+                    TextButton(
+                      onPressed: state.resetFasting,
+                      child: Text(tr ? 'Sayacı sıfırla' : 'Reset timer'),
+                    ),
                 ],
               ),
             ),
@@ -166,7 +174,7 @@ class FastingScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(tr ? 'Metabolik Fazlar' : 'Metabolic Phases', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.cInk)),
+                  Text(tr ? 'Tahmini fazlar • Süreler kişiye göre değişir' : 'Estimated phases • Timing varies', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.cInk)),
                   const SizedBox(height: 10),
                   ...phases.map((ph) => Container(
                         margin: const EdgeInsets.only(bottom: 6),
