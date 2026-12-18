@@ -17,6 +17,7 @@ class RunScreen extends StatefulWidget {
 
 class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMixin {
   late AnimationController _pulseCtrl;
+  bool _lockOpen = false;
 
   @override
   void initState() {
@@ -31,11 +32,21 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
   }
 
   Future<void> _openLockScreen() async {
-    await widget.state.ensureRunActive();
-    if (!mounted) return;
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => RunLockScreen(state: widget.state)),
-    );
+    if (_lockOpen) return;
+    _lockOpen = true;
+    try {
+      final state = widget.state;
+      await state.ensureRunActive();
+      if (!mounted || !state.runActive || state.currentTabIndex != 1 ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(builder: (_) => RunLockScreen(state: state)),
+      );
+    } finally {
+      _lockOpen = false;
+    }
   }
 
   Future<void> _finishRun() async {

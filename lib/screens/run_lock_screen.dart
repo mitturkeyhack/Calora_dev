@@ -18,7 +18,11 @@ class _RunLockScreenState extends State<RunLockScreen> {
   bool _pocketMode = true; // true = OLED Pocket Lock, false = Live Card
   double _sliderVal = 0.0;
 
+  bool _closing = false;
+
   void _unlock() {
+    if (_closing || !mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    _closing = true;
     HapticFeedback.heavyImpact();
     Navigator.of(context).pop();
   }

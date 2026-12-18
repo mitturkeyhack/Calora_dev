@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import '../core/i18n.dart';
@@ -15,13 +15,15 @@ class AiScannerScreen extends StatefulWidget {
 }
 
 class _AiScannerScreenState extends State<AiScannerScreen> {
-  File? _photo;
+  Uint8List? _photo;
 
   Future<void> _pick(ImageSource source) async {
     try {
       final image =
           await ImagePicker().pickImage(source: source, maxWidth: 1024);
-      if (mounted && image != null) setState(() => _photo = File(image.path));
+      if (image == null) return;
+      final bytes = await image.readAsBytes();
+      if (mounted) setState(() => _photo = bytes);
     } catch (_) {
       if (!mounted) return;
       final tr = CaloraI18n.isTR(widget.state.region);
@@ -50,7 +52,7 @@ class _AiScannerScreenState extends State<AiScannerScreen> {
                       color: context.cEmeraldSoft,
                       child: Icon(Icons.restaurant_rounded,
                           size: 62, color: context.cEmerald))
-                  : Image.file(_photo!, fit: BoxFit.cover)),
+                  : Image.memory(_photo!, fit: BoxFit.cover)),
         ),
         const SizedBox(height: 12),
         Wrap(alignment: WrapAlignment.center, spacing: 12, children: [
