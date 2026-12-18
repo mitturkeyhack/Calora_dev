@@ -4,6 +4,7 @@ import '../core/science_engine.dart';
 import '../core/theme.dart';
 import '../state/calora_state.dart';
 import '../widgets/calora_painters.dart';
+import '../widgets/fasting_phases.dart';
 
 class FastingScreen extends StatelessWidget {
   final CaloraState state;
@@ -14,15 +15,10 @@ class FastingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final tr = CaloraI18n.isTR(state.region);
     final planHours = int.tryParse(state.fastingPlan.split(':').first) ?? 16;
-    final progress = (state.fastingSeconds / (planHours * 3600.0)).clamp(0.0, 1.0);
-    final currentHours = state.fastingSeconds / 3600.0;
-
-    final phases = [
-      ('0–4s', tr ? 'Kan Şekeri Dengesi' : 'Blood Sugar Stabilizes', currentHours >= 4, currentHours < 4),
-      ('4–12s', tr ? 'Glikojen Tüketimi' : 'Glycogen Depletion', currentHours >= 12, currentHours >= 4 && currentHours < 12),
-      ('12–16s', tr ? 'Aktif Yağ Yakımı (Ketoz)' : 'Active Fat Burn', currentHours >= 16, currentHours >= 12 && currentHours < 16),
-      ('16s+', tr ? 'Hücresel Yenilenme (Otofaji)' : 'Autophagy Renewal', false, currentHours >= 16),
-    ];
+    final seconds = state.fastingSeconds;
+    final target = planHours * 3600;
+    final progress = (seconds / target).clamp(0.0, 1.0);
+    final paused = !state.fastingActive && seconds > 0;
 
     return SafeArea(
       bottom: false,
@@ -34,11 +30,28 @@ class FastingScreen extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(tr ? 'Aralıklı Oruç' : 'Intermittent Fasting', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: context.cInk)),
+                Expanded(
+                    child: Text(tr ? 'Aralıklı Oruç' : 'Intermittent Fasting',
+                        style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                            color: context.cInk))),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(color: context.cAmberSoft, borderRadius: BorderRadius.circular(999)),
-                  child: Text(state.fastingActive ? (tr ? 'Aktif' : 'Active') : (tr ? 'Pasif' : 'Inactive'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.cAmber)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                      color: context.cAmberSoft,
+                      borderRadius: BorderRadius.circular(999)),
+                  child: Text(
+                      state.fastingActive
+                          ? (tr ? 'Aktif' : 'Active')
+                          : paused
+                              ? (tr ? 'Duraklatıldı' : 'Paused')
+                              : (tr ? 'Hazır' : 'Ready'),
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: context.cAmber)),
                 ),
               ],
             ),
@@ -58,12 +71,18 @@ class FastingScreen extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: active ? CaloraColors.amber : context.cSurface,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: active ? CaloraColors.amber : context.cBorder),
+                          border: Border.all(
+                              color: active
+                                  ? CaloraColors.amber
+                                  : context.cBorder),
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           p,
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: active ? Colors.white : context.cInk),
+                          style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: active ? Colors.white : context.cInk),
                         ),
                       ),
                     ),
@@ -71,151 +90,140 @@ class FastingScreen extends StatelessWidget {
                 );
               }).toList(),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-              decoration: BoxDecoration(color: context.cAmberSoft, borderRadius: BorderRadius.circular(14)),
-              child: Text(
-                '${state.fastingPlan}: ${CaloraI18n.fastingGuide(state.fastingPlan, state.region)}',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.cInk),
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            // Main Circular Fasting Timer
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: context.cSurface,
-                borderRadius: BorderRadius.circular(26),
+                borderRadius: BorderRadius.circular(24),
                 border: Border.all(color: context.cBorder),
               ),
-              child: Column(
-                children: [
-                  SizedBox(
-                    width: 178,
-                    height: 178,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        CustomPaint(
-                          size: const Size(178, 178),
-                          painter: RingGaugePainter(
-                            progress: progress,
-                            trackColor: context.cSurface2,
-                            progressColor: CaloraColors.amber,
-                            strokeWidth: 13,
-                          ),
-                        ),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(tr ? 'GEÇEN SÜRE' : 'ELAPSED', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.cInk3)),
-                            const SizedBox(height: 3),
-                            Text(
-                              ScienceEngine.formatDuration(state.fastingSeconds),
+              child: LayoutBuilder(builder: (context, bounds) {
+                final compact = bounds.maxWidth < 270 ||
+                    MediaQuery.textScalerOf(context).scale(14) > 18;
+                final ring = SizedBox.square(
+                  dimension: 136,
+                  child: CustomPaint(
+                    painter: RingGaugePainter(
+                      progress: progress,
+                      trackColor: context.cSurface2,
+                      progressColor: CaloraColors.amber,
+                      strokeWidth: 9,
+                    ),
+                    child: Center(
+                        child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child:
+                            Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text(tr ? 'GEÇEN SÜRE' : 'ELAPSED',
                               style: TextStyle(
-                                fontSize: 25,
-                                fontWeight: FontWeight.w900,
-                                color: context.cInk,
-                                fontFeatures: const [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              '${(progress * 100).round()}% • ${state.fastingPlan}',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.cAmber),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: state.toggleFasting,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: state.fastingActive ? CaloraColors.amber : CaloraColors.emerald,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: context.cInk2)),
+                          const SizedBox(height: 4),
+                          Text(ScienceEngine.formatDuration(seconds),
+                              style: TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w900,
+                                  color: context.cInk,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures()
+                                  ])),
+                          const SizedBox(height: 3),
+                          Text('${(progress * 100).floor()}%',
+                              style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                  color: context.cAmber)),
+                        ]),
                       ),
-                      child: Text(
-                        state.fastingActive ? (tr ? 'Orucu Duraklat' : 'Pause Fast') : (tr ? 'Orucu Başlat' : 'Start Fast'),
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-                      ),
-                    ),
+                    )),
                   ),
-                ],
-              ),
+                );
+                final controls = Column(
+                  crossAxisAlignment: compact
+                      ? CrossAxisAlignment.center
+                      : CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                        CaloraI18n.fastingGuide(
+                            state.fastingPlan, state.region),
+                        style: TextStyle(
+                            color: context.cInk2,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12)),
+                    const SizedBox(height: 6),
+                    Text(
+                        seconds >= target
+                            ? (tr ? 'Hedefe ulaştın' : 'Goal reached')
+                            : '${tr ? "Kalan" : "Left"} ${ScienceEngine.formatDuration(target - seconds)}',
+                        style: TextStyle(
+                            color: context.cInk,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: const [
+                              FontFeature.tabularFigures()
+                            ])),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                          onPressed: state.toggleFasting,
+                          icon: Icon(
+                              state.fastingActive
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              size: 20),
+                          style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 46),
+                              backgroundColor: state.fastingActive
+                                  ? const Color(0xffb45309)
+                                  : CaloraColors.emeraldDark,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 10),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(15))),
+                          label: Text(
+                              state.fastingActive
+                                  ? (tr ? 'Duraklat' : 'Pause')
+                                  : paused
+                                      ? (tr ? 'Devam et' : 'Resume')
+                                      : (tr ? 'Orucu başlat' : 'Start fast'),
+                              style: const TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w700))),
+                    ),
+                  ],
+                );
+                return compact
+                    ? Column(
+                        children: [ring, const SizedBox(height: 12), controls])
+                    : Row(children: [
+                        ring,
+                        const SizedBox(width: 16),
+                        Expanded(child: controls)
+                      ]);
+              }),
             ),
             const SizedBox(height: 14),
-
-            // 4 Metabolic Phases Card
-            Container(
-              padding: const EdgeInsets.all(15),
-              decoration: BoxDecoration(
-                color: context.cSurface,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: context.cBorder),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(tr ? 'Tahmini fazlar • Ölçüm yapılmaz' : 'Estimated phases • No sensor data', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.cInk)),
-                  const SizedBox(height: 10),
-                  ...phases.map((ph) => Container(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-                        decoration: BoxDecoration(
-                          color: ph.$4 ? context.cAmberSoft : Colors.transparent,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 22,
-                              height: 22,
-                              decoration: BoxDecoration(
-                                color: ph.$3
-                                    ? CaloraColors.emerald
-                                    : ph.$4
-                                        ? CaloraColors.amber
-                                        : context.cSurface2,
-                                shape: BoxShape.circle,
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                ph.$3 ? '✓' : (ph.$4 ? '●' : '○'),
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w900,
-                                  color: (ph.$3 || ph.$4) ? Colors.white : context.cInk3,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                ph.$2,
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: ph.$4 ? FontWeight.w800 : FontWeight.w600,
-                                  color: context.cInk,
-                                ),
-                              ),
-                            ),
-                            Text(ph.$1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.cInk2)),
-                          ],
-                        ),
-                      )),
-                ],
-              ),
+            FastingPhases(
+              seconds: seconds,
+              active: state.fastingActive,
+              visible: state.currentTabIndex == 3,
+              tr: tr,
             ),
+            const SizedBox(height: 10),
+            Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Text(
+                    tr
+                        ? 'Fazlar geçen süreye göre tahmin edilir. Metabolik ölçüm yapılmaz.'
+                        : 'Phases are estimated from elapsed time. No metabolic measurements are taken.',
+                    style: TextStyle(
+                        fontSize: 12, height: 1.35, color: context.cInk2))),
           ],
         ),
       ),

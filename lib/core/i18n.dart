@@ -92,24 +92,9 @@ class CaloraI18n {
   }
 
   static String fastingGuide(String plan, AppRegion region) {
-    final tr = isTR(region);
-    switch (plan) {
-      case '14:10':
-        return tr
-            ? '14 saat açlık / 10 saat beslenme • Başlangıç için en rahat ritim'
-            : '14h fast / 10h eating window • Gentle beginner rhythm';
-      case '18:6':
-        return tr
-            ? '18 saat açlık / 6 saat beslenme • İleri seviye derin yağ yakımı'
-            : '18h fast / 6h eating window • Advanced deep fat burn';
-      case '20:4':
-        return tr
-            ? '20 saat açlık / 4 saat beslenme • Savaşçı protokolü & yüksek otofaji'
-            : '20h fast / 4h eating window • Warrior protocol & autophagy';
-      default:
-        return tr
-            ? '16 saat açlık / 8 saat beslenme • Bilimsel olarak en popüler yağ yakımı'
-            : '16h fast / 8h eating window • Most popular science-backed fat burn';
-    }
+    final hours = plan.split(':');
+    return isTR(region)
+        ? '${hours.first} saat oruç  •  ${hours.last} saat beslenme'
+        : '${hours.first}h fast  •  ${hours.last}h eating window';
   }
 }
