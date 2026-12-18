@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'core/i18n.dart';
 import 'core/theme.dart';
@@ -43,9 +43,11 @@ class _CaloraAppState extends State<CaloraApp> {
           theme: CaloraTheme.light(),
           darkTheme: CaloraTheme.dark(),
           themeMode: _state.themeMode,
-          home: _state.onboardingDone
-              ? _CaloraMainShell(state: _state)
-              : OnboardingScreen(state: _state),
+          home: !_state.ready
+              ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+              : _state.onboardingDone
+                  ? _CaloraMainShell(state: _state)
+                  : OnboardingScreen(state: _state),
         );
       },
     );
@@ -102,9 +104,13 @@ class _CaloraMainShell extends StatelessWidget {
                 GestureDetector(
                   onTap: () => state.setTab(2),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: [CaloraColors.emerald, CaloraColors.emeraldDark]),
+                      gradient: const LinearGradient(colors: [
+                        CaloraColors.emerald,
+                        CaloraColors.emeraldDark
+                      ]),
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
@@ -116,11 +122,15 @@ class _CaloraMainShell extends StatelessWidget {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.center_focus_weak_rounded, color: Colors.white, size: 19),
+                        const Icon(Icons.center_focus_weak_rounded,
+                            color: Colors.white, size: 19),
                         const SizedBox(width: 5),
                         Text(
                           tr ? 'AI Tara' : 'Scan',
-                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900),
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900),
                         ),
                       ],
                     ),
@@ -163,23 +173,29 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = active ? context.cEmerald : context.cInk3;
-    return InkWell(
+    return Expanded(
+        child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 22, color: color),
             const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(fontSize: 11.5, fontWeight: active ? FontWeight.w800 : FontWeight.w600, color: color),
-            ),
+            FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                      color: color),
+                )),
           ],
         ),
       ),
-    );
+    ));
   }
 }

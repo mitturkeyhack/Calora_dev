@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
 import '../state/calora_state.dart';
@@ -49,15 +49,12 @@ class _WaterScreenState extends State<WaterScreen> with SingleTickerProviderStat
         final fill = (s.waterMl / s.targets.waterMl).clamp(0.05, 1.0);
 
         final week = [
-          ('Pzt', 2.2, false),
-          ('Sal', 2.5, false),
-          ('Çar', 1.9, false),
-          ('Per', 2.6, false),
-          ('Cum', 2.3, false),
-          ('Cmt', 2.1, false),
+          for (final day in s.lastWeek.take(6))
+            (CaloraI18n.weekday(day, s.region), s.waterOn(day) / 1000.0, false),
           (tr ? 'Bugün' : 'Today', s.waterMl / 1000.0, true),
         ];
 
+        final maxLitres = week.map((item) => item.$2).fold(3.2, math.max);
         return Scaffold(
           backgroundColor: context.cBg,
           body: SafeArea(
@@ -207,7 +204,7 @@ class _WaterScreenState extends State<WaterScreen> with SingleTickerProviderStat
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: week.map((item) {
-                              final frac = (item.$2 / 3.2).clamp(0.08, 1.0);
+                              final frac = item.$2 / maxLitres;
                               return Expanded(
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.end,

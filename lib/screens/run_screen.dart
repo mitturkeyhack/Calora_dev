@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/i18n.dart';
 import '../core/science_engine.dart';
 import '../core/theme.dart';
@@ -54,9 +54,9 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
     final s = widget.state;
     final tr = CaloraI18n.isTR(s.region);
 
-    final gpsBadgeText = s.runActive
+    final gpsBadgeText = s.gpsSignalLive
         ? (tr ? 'Akıllı GPS • ±${s.gpsAccuracyM}m' : 'Smart GPS • ±${s.gpsAccuracyM}m')
-        : (tr ? 'Akıllı GPS Hazır' : 'Smart GPS Ready');
+        : s.runActive ? (tr ? 'GPS sinyali yok' : 'No GPS fix') : 'GPS —';
 
     return SafeArea(
       bottom: false,
@@ -357,7 +357,9 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
                   SizedBox(
                     height: 96,
                     width: double.infinity,
-                    child: CustomPaint(
+                    child: s.paceHistory.isEmpty
+                        ? Center(child: Text(tr ? 'İlk kilometre bekleniyor' : 'Waiting for first kilometre'))
+                        : CustomPaint(
                       painter: PaceElevationPainter(
                         paceSec: s.paceHistory,
                         elevM: s.elevHistory,

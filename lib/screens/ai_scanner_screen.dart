@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
@@ -181,7 +181,7 @@ class _AiScannerScreenState extends State<AiScannerScreen> with SingleTickerProv
                     children: [
                       Text(tr ? 'AI Yemek Tarayıcı' : 'AI Meal Scanner', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: context.cInk)),
                       Text(
-                        tr ? 'Tabağı fotoğrafla, anında makro analizi al' : 'Snap your plate for instant macro breakdown',
+                        tr ? 'Demo • Fotoğraflar analiz edilmiyor' : 'Demo • Photos are not analyzed',
                         style: TextStyle(fontSize: 12, color: context.cInk2),
                       ),
                     ],
@@ -315,7 +315,7 @@ class _AiScannerScreenState extends State<AiScannerScreen> with SingleTickerProv
                               tr ? 'Akdeniz Somon & Kinoa Kasesi' : 'Mediterranean Salmon Bowl',
                               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: context.cInk),
                             ),
-                            Text('1 Porsiyon • ~380g • %97 AI', style: TextStyle(fontSize: 12, color: context.cInk2)),
+                            Text(tr ? 'Örnek öğün • ~380 g' : 'Sample meal • ~380 g', style: TextStyle(fontSize: 12, color: context.cInk2)),
                           ],
                         ),
                       ),
@@ -342,7 +342,7 @@ class _AiScannerScreenState extends State<AiScannerScreen> with SingleTickerProv
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: _logMeal,
+                      onPressed: s.freeScansLeft > 0 ? _logMeal : null,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: CaloraColors.emerald,
                         foregroundColor: Colors.white,
@@ -350,7 +350,7 @@ class _AiScannerScreenState extends State<AiScannerScreen> with SingleTickerProv
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                       child: Text(
-                        tr ? 'Öğünü Günlüğe Ekle (+585 kcal)' : 'Log Meal (+585 kcal)',
+                        tr ? 'Örnek Öğünü Ekle (+585 kcal)' : 'Log Sample Meal (+585 kcal)',
                         style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
                       ),
                     ),

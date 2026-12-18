@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/i18n.dart';
 import '../core/science_engine.dart';
 import '../core/theme.dart';
@@ -15,14 +15,16 @@ class AnalyticsScreen extends StatefulWidget {
 }
 
 class _AnalyticsScreenState extends State<AnalyticsScreen> {
-  int _selectedDay = 4;
+  int _selectedDay = 6;
 
   @override
   Widget build(BuildContext context) {
     final s = widget.state;
     final tr = CaloraI18n.isTR(s.region);
-    final days = tr ? ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    final kcalVals = [1920, 2040, 1840, 1960, 1790, 2110, s.caloriesIn.clamp(1550, 2250)];
+    final mealDays = s.mealDays;
+    final week = s.lastWeek;
+    final days = week.map((day) => CaloraI18n.weekday(day, s.region)).toList();
+    final kcalVals = week.map(s.caloriesOn).toList();
 
     final totalMacros = (s.proteinIn + s.carbsIn + s.fatIn).clamp(1, 9999);
     final pRatio = s.proteinIn / totalMacros;
@@ -69,7 +71,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(tr ? 'Analiz & Grafikler' : 'Analytics & Charts', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: context.cInk)),
+                Flexible(child: Text(tr ? 'Analiz & Grafikler' : 'Analytics & Charts', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: context.cInk))),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(color: context.cEmeraldSoft, borderRadius: BorderRadius.circular(999)),
@@ -92,7 +94,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(tr ? 'Haftalık Kalori Trendi' : 'Weekly Calorie Trend', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.cInk)),
+                      Flexible(child: Text(tr ? 'Haftalık Kalori Trendi' : 'Weekly Calorie Trend', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.cInk))),
                       Text(
                         '${days[_selectedDay]}: ${kcalVals[_selectedDay]} kcal',
                         style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: context.cEmerald),
@@ -260,8 +262,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(tr ? '14 Günlük Tutarlılık' : '14-Day Consistency', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: context.cInk)),
-                      Text(tr ? '%86 Başarı' : '86% Streak', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.cEmerald)),
+                      Flexible(child: Text(tr ? 'Öğün kaydı olan günler' : 'Days with meals logged', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: context.cInk))),
+                      Text('${mealDays.where((logged) => logged).length} / 14', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.cEmerald)),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -272,10 +274,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     mainAxisSpacing: 6,
                     crossAxisSpacing: 6,
                     childAspectRatio: 1.5,
-                    children: [0.9, 1.0, 0.7, 1.0, 0.4, 1.0, 1.0, 0.85, 1.0, 1.0, 0.9, 0.6, 1.0, 1.0]
-                        .map((op) => Container(
+                    children: mealDays
+                        .map((logged) => Container(
                               decoration: BoxDecoration(
-                                color: CaloraColors.emerald.withValues(alpha: op),
+                                color: CaloraColors.emerald.withValues(alpha: logged ? 1.0 : 0.1),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                             ))

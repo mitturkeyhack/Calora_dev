@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/theme.dart';
 import '../state/calora_state.dart';
 
@@ -225,6 +225,8 @@ class GpsMapPainter extends CustomPainter {
       }
       startPt = mapped.first;
       endPt = mapped.last;
+    } else if (isActive) {
+      return;
     } else {
       startPt = Offset(size.width * 0.14, size.height * 0.80);
       endPt = Offset(size.width * 0.56, size.height * 0.72);
@@ -353,7 +355,8 @@ class PaceElevationPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant PaceElevationPainter old) => false;
+  bool shouldRepaint(covariant PaceElevationPainter old) =>
+      old.paceSec != paceSec || old.elevM != elevM || old.labelColor != labelColor;
 }
 
 /// 5. Weekly Calorie Area Chart
@@ -375,9 +378,10 @@ class WeeklyCalorieChartPainter extends CustomPainter {
     final chartH = size.height - 22;
     final stepX = (size.width - 32) / math.max(1, values.length - 1);
     final pts = <Offset>[];
+    final peak = values.fold(1, math.max);
     for (int i = 0; i < values.length; i++) {
       final x = 16 + i * stepX;
-      final norm = ((values[i] - 1500) / 800.0).clamp(0.05, 0.95);
+      final norm = values[i] / peak;
       final y = chartH - norm * (chartH - 12);
       pts.add(Offset(x, y));
     }
@@ -431,7 +435,8 @@ class WeeklyCalorieChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant WeeklyCalorieChartPainter old) => old.selectedIndex != selectedIndex;
+  bool shouldRepaint(covariant WeeklyCalorieChartPainter old) => old.selectedIndex != selectedIndex ||
+      old.values != values || old.labels != labels || old.textColor != textColor;
 }
 
 /// 6. Macro Donut Chart

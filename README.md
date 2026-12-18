@@ -10,14 +10,20 @@
 5. **Koşu Kilit Ekranı (%100 Reklamsız):**
    - **Cep Kilidi (OLED `#060908`):** Dev canlı kronometre, yüksek kontrastlı telemetri, yoğunluk bölgesi ve kaydırarak kilit açma (*Slide-to-Unlock*).
    - **Kilit Ekranı Widget Önizleme:** Canlı süre, 5K ilerleme çubuğu ve tek tıkla Duraklat / Koşuyu Aç.
-6. **AI Yemek Tarayıcı:** Gerçek Android kamera/galeri desteği, animasyonlu tarama vizörü ve ödüllü video akışı.
+6. **Yemek tarayıcı demosu** kamera veya galeriden seçilen fotoğrafı gösterir. Görüntü analizi yapılmaz. 585 kcal değerindeki örnek öğün sabittir. Ödül ekranı bir geri sayım simülasyonudur.
 7. **Su & Hidrasyon Merkezi:** Animasyonlu su dalgası küresi, sessiz titreşimli (haptic) ekleme ve 7 günlük grafik.
 8. **Aralıklı Oruç:** `14:10 / 16:8 / 18:6 / 20:4` protokol rehberi, canlı dairesel sayaç ve 4 metabolik faz.
-9. **Analiz & 2024 MET Rehberi:** Haftalık kalori grafiği, makro donut, kilo eğrisi, 14 günlük ısı haritası ve kullanıcının kendi kilosuna özel 30 dk yürüyüş/koşu yakım tablosu.
+9. **Analiz & 2024 MET Rehberi:** Haftalık kalori grafiği, makro donut, kilo hedefi, son 14 günde öğün kaydedilen günler ve kullanıcının kendi kilosuna özel 30 dk yürüyüş/koşu yakım tablosu.
 10. **Calora Pro Paywall:** Bölgesel PPP fiyatlandırma (`TR ₺`, `EU €`, `US $`).
-11. **Profil & Ayarlar:** Otomatik cihaz dili algılama + TR/EU/US değiştirme, Koyu/Açık tema, Metrik/Imperial birimler, bildirimler.
+11. **Profil & Ayarlar:** Otomatik cihaz dili algılama + TR/EU/US değiştirme, Koyu/Açık tema, Metrik/Imperial birimler, bildirim ve sağlık eşitleme tercihleri. Tercihler cihazda saklanır. Bildirim gönderimi ve sağlık hizmetlerine veri aktarımı henüz uygulanmadı.
+
+## Takip ve veri geçişi
+
+GPS takibi sırasında ölçüm alınamazsa süre ilerler. Mesafe ve enerji tahmini için geçerli konum örnekleri gerekir. Günlük öğünler cihazın yerel tarihine göre gruplanır. Önceki sürümden gelen tarihsiz su ve yakılan kalori değerleri ilk açılış gününe atanır.
 
 ## Android APK Derleme
+
+Mevcut Android yapılandırması release APK dosyasını debug anahtarıyla imzalar. Mağaza dağıtımı için ayrı bir imzalama anahtarı yapılandırın.
 
 ### Yerel Derleme
 ```bash
@@ -28,4 +34,4 @@ flutter build apk --release
 ```
 
 ### GitHub Actions Otomatik APK Derleme
-`.github/workflows/android-apk.yml` her `push` işleminde otomatik olarak testleri çalıştırır ve **Actions → Artifacts → `Calora-Android-Release-APK`** altında doğrudan telefona kurulabilir APK dosyasını üretir.
+`.github/workflows/android-apk.yml` `main` ve `master` dallarına yapılan gönderimlerde otomatik olarak testleri çalıştırır ve **Actions → Artifacts → `Calora-Android-Release-APK`** altında doğrudan telefona kurulabilir APK dosyasını üretir.

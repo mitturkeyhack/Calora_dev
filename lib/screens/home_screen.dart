@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/i18n.dart';
 import '../core/science_engine.dart';
 import '../core/theme.dart';
@@ -258,7 +258,7 @@ class HomeScreen extends StatelessWidget {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(tr ? '💧 Su Takibi' : '💧 Hydration', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.cInk2)),
+                              Flexible(child: Text(tr ? '💧 Su Takibi' : '💧 Hydration', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.cInk2))),
                               Text('$waterPct%', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.cWater)),
                             ],
                           ),
@@ -321,7 +321,7 @@ class HomeScreen extends StatelessWidget {
                             style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: context.cInk, fontFeatures: const [FontFeature.tabularFigures()]),
                           ),
                           Text(
-                            state.fastingActive ? (tr ? '🔥 Yağ Yakımı' : '🔥 Fat Burn') : (tr ? 'Duraklatıldı' : 'Paused'),
+                            state.fastingActive ? (tr ? 'Oruç sürüyor' : 'Fasting') : (tr ? 'Duraklatıldı' : 'Paused'),
                             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.cAmber),
                           ),
                           const SizedBox(height: 10),
@@ -345,10 +345,10 @@ class HomeScreen extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
+                Flexible(child: Text(
                   tr ? 'Bugünkü Öğünler' : "Today's Meals",
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: context.cInk),
-                ),
+                )),
                 GestureDetector(
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => FoodSearchScreen(state: state)),
@@ -462,10 +462,10 @@ class HomeScreen extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
+                      Flexible(child: Text(
                         tr ? 'Sponsorlu • Doğal Öneri' : 'Sponsored • Native Ad',
                         style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.cInk3),
-                      ),
+                      )),
                       GestureDetector(
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => PaywallScreen(state: state)),

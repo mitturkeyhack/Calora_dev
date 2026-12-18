@@ -72,6 +72,13 @@ class CaloraI18n {
     return tr ? 'İyi geceler' : 'Good Night';
   }
 
+  static String weekday(DateTime date, AppRegion region) {
+    final days = isTR(region)
+        ? const ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
+        : const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return days[date.weekday - 1];
+  }
+
   static String formattedToday(AppRegion region) {
     final now = DateTime.now();
     if (isTR(region)) {

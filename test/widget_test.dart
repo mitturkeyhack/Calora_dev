@@ -1,3 +1,5 @@
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:calora/core/i18n.dart';
 import 'package:calora/core/science_engine.dart';
@@ -5,7 +7,9 @@ import 'package:calora/data/food_catalog.dart';
 import 'package:calora/main.dart';
 
 void main() {
-  test('ScienceEngine 2024 Compendium walking & uphill ACSM equations are accurate', () {
+  test(
+      'ScienceEngine 2024 Compendium walking & uphill ACSM equations are accurate',
+      () {
     final flat = ScienceEngine.computeInstantBurn(
       activity: CardioActivity.walk,
       speedKmh: 5.8,
@@ -27,13 +31,16 @@ void main() {
     expect(hill.totalKcal, greaterThan(flat.totalKcal));
   });
 
-  test('Food catalog has 180+ items and cross-cultural search works TR/EU/US', () {
+  test('Food catalog has 180+ items and cross-cultural search works TR/EU/US',
+      () {
     expect(kFoodCatalog.length, greaterThanOrEqualTo(180));
 
-    final croissantMatches = kFoodCatalog.where((f) => f.matchesQuery('kruvasan')).toList();
+    final croissantMatches =
+        kFoodCatalog.where((f) => f.matchesQuery('kruvasan')).toList();
     expect(croissantMatches, isNotEmpty);
 
-    final donerMatches = kFoodCatalog.where((f) => f.matchesQuery('doner')).toList();
+    final donerMatches =
+        kFoodCatalog.where((f) => f.matchesQuery('doner')).toList();
     expect(donerMatches, isNotEmpty);
 
     final bread = kFoodCatalog.firstWhere((f) => f.id == 'tam_bugday');
@@ -42,9 +49,29 @@ void main() {
     expect(bread.regionPriority(AppRegion.tr), equals(0));
   });
 
-  testWidgets('CaloraApp renders onboarding cleanly', (WidgetTester tester) async {
+  testWidgets('CaloraApp renders onboarding cleanly',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const CaloraApp());
     await tester.pump();
     expect(find.text('Calora'), findsOneWidget);
+  });
+
+  testWidgets('Returning Turkish user can open the diary and weekly chart',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues(
+        {'onboardingDone': true, 'region': 'tr'});
+    await tester.pumpWidget(const CaloraApp());
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Özet'), findsOneWidget);
+    await tester.tap(find.text('Analiz'));
+    await tester.pump();
+    expect(find.text('Haftalık Kalori Trendi'), findsOneWidget);
+    expect(find.textContaining(': 0 kcal'), findsOneWidget);
   });
 }
