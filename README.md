@@ -5,7 +5,7 @@
 ## Öne Çıkan Özellikler (11 Ekran)
 1. **Kişisel Plan & Hedef Sihirbazı:** Yaş, mevcut kilo, hedef kilo ve boya göre Mifflin-St Jeor bazal metabolizma, makro dağılımı, su hedefi (`kg × 33ml`) ve tahmini hedef haftası.
 2. **Ana Sayfa:** Günün saatine göre otomatik selamlama (*Günaydın / Tünaydın / İyi akşamlar / İyi geceler*), sağ üstte Profil avatarı, Kalori Halkası, Hızlı Koşu, Su & Oruç kartları, canlı Öğün Listesi (`Geri Al` destekli).
-3. **Kültürlerarası Besin & Öğün Arama:** 185+ çevrimdışı TR/EU/US besin (tüm meyveler, sebzeler, çay/kahve/içecekler, ekmekler, Türk & Avrupa ev yemekleri, kahvaltılıklar, et/balık, kuruyemiş & tatlılar) + Porsiyon/Gram seçici + canlı **OpenFoodFacts (3M+ ürün)** çevrimiçi arama.
+3. **Besin arama** 205 yerel kaydı ve Open Food Facts ürünlerini içerir. Besin adını veya barkod numarasını yazıp dünya simgesine dokunun. Miktarı elle girmek için gram veya mililitre değerine dokunun.
 4. **Akıllı GPS Koşu, Yürüyüş & Bisiklet (%100 Reklamsız):** Gerçek Android GPS (`geolocator`), Haversine mesafe, anlık hız + eğim bazlı 2024 MET/ACSM **Aktif (Net) ve Toplam Kalori**, taktik rota haritası, Tempo & Rakım grafiği.
 5. **Koşu Kilit Ekranı (%100 Reklamsız):**
    - **Cep Kilidi (OLED `#060908`):** Dev canlı kronometre, yüksek kontrastlı telemetri, yoğunluk bölgesi ve kaydırarak kilit açma (*Slide-to-Unlock*).
@@ -16,7 +16,21 @@
 8. **Aralıklı Oruç:** `14:10 / 16:8 / 18:6 / 20:4` protokol rehberi, canlı dairesel sayaç ve 4 metabolik faz.
 9. **Analiz & 2024 MET Rehberi:** Haftalık kalori grafiği, makro donut, kilo hedefi, son 14 günde öğün kaydedilen günler ve kullanıcının kendi kilosuna özel 30 dk yürüyüş/koşu yakım tablosu.
 10. **Calora Pro Paywall:** Bölgesel PPP fiyatlandırma (`TR ₺`, `EU €`, `US $`).
-11. **Profil & Ayarlar:** Otomatik cihaz dili algılama + TR/EU/US değiştirme, Koyu/Açık tema, Metrik/Imperial birimler, bildirim ve sağlık eşitleme tercihleri. Tercihler cihazda saklanır. Bildirim gönderimi ve sağlık hizmetlerine veri aktarımı henüz uygulanmadı.
+11. **Profil ve ayarlar** dil, bölge, tema, ölçü birimleri, bildirimler ve kilit ekranı tercihlerini cihazda saklar. Health Connect bağlantısı bu sürümde yoktur.
+
+## Hatırlatmalar
+
+Profil → Bildirimler ve kilit ekranı bölümünde bildirim iznini verin. **Bildirim dene** antrenman kanalına bir deneme gönderir. Telefonu kilitleyip görünürlüğünü kontrol edebilirsiniz. Android ayarlarında uygulamanın ve ilgili kanalların açık olması gerekir.
+
+- Su bildirimleri yerel saatle 09.00–21.00 arasında çalışır. Varsayılan aralık iki saattir. Bir ile dört saat arasında değiştirebilirsiniz. Günlük hedef dolduğunda bildirimler ertesi sabaha kadar durur.
+- Oruç bildirimleri geçen süreye göre 4, 12 ve 16. saatlerde, yalnızca hedefe kadar planlanır. Hedef saati bir faz başlangıcıyla çakışırsa tek bildirim gönderilir. Duraklatma kalan uyarıları iptal eder. Devam edince süre yeniden hesaplanır. Orucu bitirmek sayacı sıfırlar.
+- Android kesin zaman izni gerektirmeyen alarmlar kullanır. Pil tasarrufu bildirimleri geciktirebilir. Telefon yeniden başlatıldığında ve saat dilimi değiştiğinde kalan hatırlatmalar yeniden planlanır. Uygulama zorla durdurulursa tekrar açmanız gerekir.
+
+## Besin verilerinin kaynağı
+
+Çevrimiçi aramada yazdığınız sorgu [Open Food Facts](https://world.openfoodfacts.org/) hizmetine gönderilir. Ürün verileri topluluk katkılıdır ve [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) kapsamındadır. Değerleri ambalajla karşılaştırın. Kalori hesabında 100 g veya 100 ml başına kcal kullanılır. Yalnız kJ varsa değer 4,184’e bölünür. Eksik makro bilgisi ayrıca belirtilir.
+
+Geçici hatada uygulama bir kez daha dener. Başarılı son 15 sorgunun sonuçları cihazda saklanabilir. Aynı sorgu ve bölgeye ait yedi günden yeni kayıtlar bağlantı sorunu sırasında tarihleriyle gösterilir.
 
 ## Android kilit ekranında antrenman
 
@@ -25,7 +39,7 @@
 3. Telefonu kilitleyin. Bildirim içeriği, Android ayarları izin verdiğinde cihazın kilidini açmadan görülebilir. Koordinatlar bildirimde gösterilmez.
 4. Uygulamaya dönmek için bildirime dokunun. Uygulamada duraklatma veya bitirme, GPS takibini ve bildirimi kapatır. Uygulamayı son uygulamalardan kaldırmak servisi sonlandırır. Açık antrenman işlem sonlandıktan sonra geri yüklenmez.
 
-Telefonun kilidini açmadan önce görünmesini istemediğiniz bilgiler için Android kilit ekranı bildirimlerini kapatabilirsiniz. Uygulama içindeki asma kilit simgesi cep kilidini açar. Bu görünümde Canlı Kart sekmesine geçebilirsiniz.
+Antrenman ayrıntılarını gizlemek için profilde **Kilit ekranında koşu verileri** seçeneğini kapatın. Uygulama içindeki asma kilit simgesi cep kilidini açar. Bu görünümde Canlı Kart sekmesine geçebilirsiniz.
 
 ## Takip ve veri geçişi
 

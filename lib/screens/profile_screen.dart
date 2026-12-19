@@ -3,6 +3,7 @@ import '../core/i18n.dart';
 import '../core/science_engine.dart';
 import '../core/theme.dart';
 import '../state/calora_state.dart';
+import '../widgets/notification_settings.dart';
 import 'onboarding_screen.dart';
 import 'paywall_screen.dart';
 
@@ -180,11 +181,12 @@ class ProfileScreen extends StatelessWidget {
                   const SizedBox(height: 14),
 
                   // Preferences Toggles Card
-                  Container(
-                    decoration: BoxDecoration(
-                      color: context.cSurface,
+                  Material(
+                    color: context.cSurface,
+                    clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: context.cBorder),
+                      side: BorderSide(color: context.cBorder),
                     ),
                     child: Column(
                       children: [
@@ -202,29 +204,15 @@ class ProfileScreen extends StatelessWidget {
                           onChanged: (_) => state.toggleUnits(),
                         ),
                         Divider(height: 1, color: context.cBorder),
-                        SwitchListTile(
-                          title: Text(tr ? 'Akıllı Su Hatırlatıcıları' : 'Smart Water Reminders', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.cInk)),
-                          value: state.notifWater,
-                          activeThumbColor: CaloraColors.emerald,
-                          onChanged: (_) => state.toggleBoolSetting('notifWater'),
-                        ),
-                        Divider(height: 1, color: context.cBorder),
-                        SwitchListTile(
-                          title: Text(tr ? 'Oruç Faz Bildirimleri' : 'Fasting Phase Alerts', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.cInk)),
-                          value: state.notifFasting,
-                          activeThumbColor: CaloraColors.emerald,
-                          onChanged: (_) => state.toggleBoolSetting('notifFasting'),
-                        ),
-                        Divider(height: 1, color: context.cBorder),
-                        SwitchListTile(
-                          title: Text(tr ? 'Google Health Connect Senkronu' : 'Health Connect Sync', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.cInk)),
-                          value: state.healthSync,
-                          activeThumbColor: CaloraColors.emerald,
-                          onChanged: (_) => state.toggleBoolSetting('healthSync'),
+                        ListTile(
+                          title: Text('Google Health Connect', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.cInk)),
+                          subtitle: Text(tr ? 'Bu sürümde bağlı değil' : 'Not connected in this version', style: TextStyle(fontSize: 12, color: context.cInk2)),
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(height: 14),
+                  NotificationSettings(state: state),
                   const SizedBox(height: 14),
 
                   // Pro Membership Banner

@@ -23,11 +23,23 @@ class CaloraApp extends StatefulWidget {
   State<CaloraApp> createState() => _CaloraAppState();
 }
 
-class _CaloraAppState extends State<CaloraApp> {
+class _CaloraAppState extends State<CaloraApp> with WidgetsBindingObserver {
   final CaloraState _state = CaloraState();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState lifecycle) {
+    if (lifecycle == AppLifecycleState.resumed) _state.refreshAlerts();
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _state.dispose();
     super.dispose();
   }

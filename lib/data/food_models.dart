@@ -32,6 +32,8 @@ class FoodItem {
   final double carbs;
   final double fat;
   final bool isOnlineResult;
+  final String measure;
+  final bool hasMacros;
 
   const FoodItem({
     required this.id,
@@ -49,6 +51,8 @@ class FoodItem {
     required this.carbs,
     required this.fat,
     this.isOnlineResult = false,
+    this.measure = 'g',
+    this.hasMacros = true,
   });
 
   String displayName(AppRegion region) => CaloraI18n.isTR(region) ? nameTR : nameEN;
@@ -110,6 +114,7 @@ class LoggedMeal {
   final double carbs;
   final double fat;
   final DateTime timestamp;
+  final bool hasMacros;
 
   const LoggedMeal({
     required this.id,
@@ -121,6 +126,7 @@ class LoggedMeal {
     required this.carbs,
     required this.fat,
     required this.timestamp,
+    this.hasMacros = true,
   });
 
   Map<String, dynamic> toJson() => {
@@ -133,6 +139,7 @@ class LoggedMeal {
         'carbs': carbs,
         'fat': fat,
         'timestamp': timestamp.toIso8601String(),
+        'hasMacros': hasMacros,
       };
 
   factory LoggedMeal.fromJson(Map<String, dynamic> m) => LoggedMeal(
@@ -144,6 +151,7 @@ class LoggedMeal {
         protein: (m['protein'] as num).toDouble(),
         carbs: (m['carbs'] as num).toDouble(),
         fat: (m['fat'] as num).toDouble(),
+        hasMacros: m['hasMacros'] != false,
         timestamp: DateTime.tryParse((m['timestamp'] as String?) ?? '') ?? DateTime.now(),
       );
 }

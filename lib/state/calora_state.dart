@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, TargetPlatform;
+    show defaultTargetPlatform, TargetPlatform, kIsWeb;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -33,9 +33,105 @@ class CaloraState extends ChangeNotifier {
   bool imperialUnits = false;
   bool notifWater = true;
   bool notifFasting = true;
-  bool healthSync = true;
+  // No Health Connect provider is linked in this build.
+  bool get healthSync => false;
   int currentTabIndex =
       0; // 0: Home, 1: Run, 2: AI Scan, 3: Fasting, 4: Analytics
+
+  static const _alerts = MethodChannel('calora/notifications');
+  bool get supportsAlerts =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  bool? alertsAllowed;
+  bool waterAllowed = false, fastAllowed = false, workoutAllowed = false;
+  bool lockDetails = true;
+  int waterInterval = 2;
+  bool get showingWorkout => _foreground;
+  bool _asking = false;
+  int _syncGeneration = 0;
+
+  Future<void> refreshAlerts() async {
+    if (!supportsAlerts || !ready || _disposed) return;
+    _checkDay();
+    final generation = ++_syncGeneration;
+    try {
+      final status = await _alerts.invokeMapMethod<String, bool>('sync', {
+        'tr': _tr,
+        'water': onboardingDone && notifWater,
+        'hydrated': waterMl >= targets.waterMl,
+        'interval': waterInterval,
+        'fasting': onboardingDone && notifFasting,
+        'start': _fastStarted == null
+            ? 0
+            : _fastStarted!.millisecondsSinceEpoch - _pausedSeconds * 1000,
+        'goalHours': int.tryParse(fastingPlan.split(':').first) ?? 16,
+      });
+      if (_disposed || generation != _syncGeneration || status == null) return;
+      alertsAllowed = status['allowed'] == true;
+      waterAllowed = status['water'] == true;
+      fastAllowed = status['fasting'] == true;
+      workoutAllowed = status['workout'] == true;
+    } on MissingPluginException {
+      return;
+    } on PlatformException {
+      if (_disposed || generation != _syncGeneration) return;
+      alertsAllowed = null;
+      waterAllowed = fastAllowed = workoutAllowed = false;
+    }
+    notifyListeners();
+  }
+
+  Future<bool> requestAlerts() async {
+    if (!supportsAlerts || _asking || _disposed) return false;
+    _asking = true;
+    try {
+      await _alerts.invokeMethod<bool>('request');
+      await refreshAlerts();
+      return alertsAllowed == true;
+    } on Exception {
+      return false;
+    } finally {
+      _asking = false;
+    }
+  }
+
+  Future<bool> notificationAction(String action) async {
+    if (!supportsAlerts) return false;
+    try {
+      if (action == 'settings') {
+        await _alerts.invokeMethod<void>('settings');
+        return true;
+      }
+      if (action == 'test' &&
+          (alertsAllowed == true || await requestAlerts())) {
+        return await _alerts.invokeMethod<bool>('test', {'tr': _tr}) ?? false;
+      }
+    } on Exception {
+      return false;
+    }
+    return false;
+  }
+
+  Future<void> _connectAlerts() async {
+    if (!supportsAlerts) return;
+    _alerts.setMethodCallHandler((call) async {
+      if (!_disposed && call.method == 'openTab') setTab(call.arguments as int);
+    });
+    try {
+      final tab = await _alerts.invokeMethod<int>('initialTab');
+      if (tab != null && !_disposed && onboardingDone) setTab(tab);
+    } on Exception {
+      // An Android channel is not present in Flutter-only tests.
+    }
+    await refreshAlerts();
+  }
+
+  void setWaterInterval(int hours) {
+    if (hours < 1 || hours > 4) return;
+    waterInterval = hours;
+    _saveToPrefs();
+    unawaited(refreshAlerts());
+    notifyListeners();
+  }
 
   // User Profile & Scientific Targets
   String userName = '';
@@ -132,26 +228,37 @@ class CaloraState extends ChangeNotifier {
   }
 
   Future<void> _notification(String method) async {
-    if (defaultTargetPlatform != TargetPlatform.android) return;
+    if (!supportsAlerts) return;
     final stats = workoutStats;
     final title = 'Calora • $activityName';
-    if (method == 'update' && (!_foreground || _lastStats == title + stats)) {
+    final signature = '$title|$stats|$lockDetails';
+    if (method == 'update' && (!_foreground || _lastStats == signature)) {
       return;
     }
     if (method == 'stop' && !_foreground) return;
+    final session = _gpsSession;
     _foreground = method != 'stop';
-    _lastStats = method == 'update' ? title + stats : null;
+    _lastStats = method == 'update' ? signature : null;
     try {
-      await _workout.invokeMethod<void>(method, {
+      final active = await _workout.invokeMethod<bool>(method, {
+        'details': lockDetails,
         'channel': _tr ? 'Antrenman' : 'Workout',
         'title': title,
         'stats': stats,
         'elapsed': _durationMs,
       });
+      if (_gpsSession != session || _disposed) return;
+      if (method == 'update' && active == false && _foreground) {
+        _foreground = false;
+        if (!_disposed) notifyListeners();
+      }
     } on PlatformException catch (e) {
+      if (_gpsSession != session || _disposed) return;
+      if (method == 'start') _foreground = false;
+      _lastStats = null;
       debugPrint('Workout notification: ${e.code}');
     } on MissingPluginException {
-      _foreground = false;
+      if (session == _gpsSession) _foreground = false;
     }
   }
 
@@ -233,9 +340,11 @@ class CaloraState extends ChangeNotifier {
       final dark = prefs.getBool('darkMode');
       if (dark != null) themeMode = dark ? ThemeMode.dark : ThemeMode.light;
       imperialUnits = prefs.getBool('imperialUnits') ?? false;
+      lockDetails = prefs.getBool('lockDetails') ?? true;
+      waterInterval = (prefs.getInt('waterInterval') ?? 2).clamp(1, 4);
       notifWater = prefs.getBool('notifWater') ?? notifWater;
       notifFasting = prefs.getBool('notifFasting') ?? notifFasting;
-      healthSync = prefs.getBool('healthSync') ?? healthSync;
+
       _pausedSeconds = prefs.getInt('pausedSeconds') ?? 0;
       _fastStarted = DateTime.tryParse(prefs.getString('fastStarted') ?? '');
       // Keep undated counters from older installations on the upgrade day.
@@ -275,6 +384,7 @@ class CaloraState extends ChangeNotifier {
         _recalcTargets();
         ready = true;
         _startTicker();
+        unawaited(_connectAlerts());
         notifyListeners();
       }
     }
@@ -297,9 +407,11 @@ class CaloraState extends ChangeNotifier {
       await prefs.setString('region', region.name);
       await prefs.setBool('darkMode', themeMode == ThemeMode.dark);
       await prefs.setBool('imperialUnits', imperialUnits);
+      await prefs.setBool('lockDetails', lockDetails);
+      await prefs.setInt('waterInterval', waterInterval);
       await prefs.setBool('notifWater', notifWater);
       await prefs.setBool('notifFasting', notifFasting);
-      await prefs.setBool('healthSync', healthSync);
+
       await prefs.setInt('pausedSeconds', _pausedSeconds);
       await prefs.setString(
           'fastStarted', _fastStarted?.toUtc().toIso8601String() ?? '');
@@ -327,6 +439,7 @@ class CaloraState extends ChangeNotifier {
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       final previousDay = _day;
       _checkDay();
+      if (previousDay != _day) unawaited(refreshAlerts());
       final changed = previousDay != _day || fastingActive || runActive;
       if (runActive) {
         if (_lastFix != null &&
@@ -365,6 +478,7 @@ class CaloraState extends ChangeNotifier {
     onboardingDone = true;
     _recalcTargets();
     _saveToPrefs();
+    unawaited(refreshAlerts());
     notifyListeners();
   }
 
@@ -390,6 +504,7 @@ class CaloraState extends ChangeNotifier {
     }
     _recalcTargets();
     _saveToPrefs();
+    unawaited(refreshAlerts());
     notifyListeners();
   }
 
@@ -397,6 +512,7 @@ class CaloraState extends ChangeNotifier {
     HapticFeedback.selectionClick();
     region = r;
     _saveToPrefs();
+    unawaited(refreshAlerts());
     notifyListeners();
   }
 
@@ -416,10 +532,18 @@ class CaloraState extends ChangeNotifier {
 
   void toggleBoolSetting(String key) {
     HapticFeedback.lightImpact();
+    if (key != 'notifWater' && key != 'notifFasting' && key != 'lockDetails') {
+      return;
+    }
     if (key == 'notifWater') notifWater = !notifWater;
     if (key == 'notifFasting') notifFasting = !notifFasting;
-    if (key == 'healthSync') healthSync = !healthSync;
+    if (key == 'lockDetails') {
+      lockDetails = !lockDetails;
+      if (_foreground) unawaited(_notification('update'));
+    }
+
     _saveToPrefs();
+    unawaited(refreshAlerts());
     notifyListeners();
   }
 
@@ -429,6 +553,7 @@ class CaloraState extends ChangeNotifier {
     _checkDay();
     _waterHistory[_day.toIso8601String()] = (waterMl + ml).clamp(0, 6000);
     _saveToPrefs();
+    unawaited(refreshAlerts());
     notifyListeners();
   }
 
@@ -441,8 +566,12 @@ class CaloraState extends ChangeNotifier {
   }) {
     final m =
         food.computeMacros(byGram: byGram, qty: qty, customGrams: customGrams);
-    final amountText = byGram
-        ? '${customGrams.round()}g'
+    final amount =
+        m.grams.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+    final amountText = byGram ||
+            food.isOnlineResult ||
+            qty * 2 != (qty * 2).round()
+        ? '$amount${food.measure}'
         : '${qty == qty.roundToDouble() ? qty.round() : qty} ${food.displayUnit(region)}';
     final entry = LoggedMeal(
       id: 'm_${DateTime.now().microsecondsSinceEpoch}',
@@ -450,6 +579,7 @@ class CaloraState extends ChangeNotifier {
       name: '${food.displayName(region)} ($amountText)',
       slot: slot,
       kcal: m.kcal,
+      hasMacros: food.hasMacros,
       protein: m.p,
       carbs: m.c,
       fat: m.f,
@@ -483,6 +613,7 @@ class CaloraState extends ChangeNotifier {
     HapticFeedback.lightImpact();
     fastingPlan = plan;
     _saveToPrefs();
+    unawaited(refreshAlerts());
     notifyListeners();
   }
 
@@ -493,8 +624,18 @@ class CaloraState extends ChangeNotifier {
       _fastStarted = null;
     } else {
       _fastStarted = _now();
+      if (notifFasting && alertsAllowed == false) unawaited(requestAlerts());
     }
     _saveToPrefs();
+    unawaited(refreshAlerts());
+    notifyListeners();
+  }
+
+  void resetFast() {
+    _fastStarted = null;
+    _pausedSeconds = 0;
+    _saveToPrefs();
+    unawaited(refreshAlerts());
     notifyListeners();
   }
 
@@ -542,6 +683,8 @@ class CaloraState extends ChangeNotifier {
         return;
       }
 
+      if (session != _gpsSession) return;
+      if (supportsAlerts && alertsAllowed == false) await requestAlerts();
       if (session != _gpsSession) return;
       unawaited(_notification('start'));
       _gpsSub = Geolocator.getPositionStream(
@@ -672,6 +815,7 @@ class CaloraState extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    if (supportsAlerts && ready) _alerts.setMethodCallHandler(null);
     _gpsSession++;
     unawaited(_notification('stop'));
     _ticker?.cancel();

@@ -1,9 +1,8 @@
 package com.calora.calora;
 
-import android.Manifest;
+import android.content.Context;
 import android.app.*;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.IBinder;
 import io.flutter.plugin.common.BinaryMessenger;
@@ -11,10 +10,19 @@ import io.flutter.plugin.common.MethodChannel;
 
 /** The location stream belongs to Flutter. Keep it foreground only during a workout. */
 public final class WorkoutService extends Service {
-    private static final String CHANNEL = "calora_workout";
+    static final String CHANNEL = "calora_workout";
     private static final int ID = 4021;
     private static WorkoutService running;
     private long startedAt;
+    private boolean details;
+
+    static void createChannel(Context c, String name) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationChannel channel = new NotificationChannel(CHANNEL, name, NotificationManager.IMPORTANCE_LOW);
+        channel.setShowBadge(false);
+        channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        c.getSystemService(NotificationManager.class).createNotificationChannel(channel);
+    }
 
     public static void attach(Activity activity, BinaryMessenger messenger) {
         new MethodChannel(messenger, "calora/workout").setMethodCallHandler((call, result) -> {
@@ -26,26 +34,20 @@ public final class WorkoutService extends Service {
                         String title = call.argument("title");
                         String stats = call.argument("stats");
                         Number elapsed = call.argument("elapsed");
-                        intent.putExtra("title", title).putExtra("stats", stats)
+                        intent.putExtra("details", Boolean.TRUE.equals(call.argument("details")))
+                              .putExtra("title", title).putExtra("stats", stats)
                               .putExtra("start", System.currentTimeMillis() - elapsed.longValue());
                         if (Build.VERSION.SDK_INT >= 26) {
-                            NotificationChannel nc = new NotificationChannel(
-                                CHANNEL, channel, NotificationManager.IMPORTANCE_LOW);
-                            nc.setShowBadge(false);
-                            activity.getSystemService(NotificationManager.class).createNotificationChannel(nc);
+                            createChannel(activity, channel);
                             activity.startForegroundService(intent);
                         } else {
                             activity.startService(intent);
-                        }
-                        if (Build.VERSION.SDK_INT >= 33 &&
-                            activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                                != PackageManager.PERMISSION_GRANTED) {
-                            activity.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, ID);
                         }
                         result.success(true);
                         break;
                     case "update":
                         if (running != null) {
+                            running.details = Boolean.TRUE.equals(call.argument("details"));
                             running.refresh(call.argument("title"), call.argument("stats"));
                         }
                         result.success(running != null);
@@ -64,6 +66,7 @@ public final class WorkoutService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        details = intent.getBooleanExtra("details", false);
         startedAt = intent.getLongExtra("start", System.currentTimeMillis());
         try {
             startForeground(ID, build(intent.getStringExtra("title"), intent.getStringExtra("stats")));
@@ -75,7 +78,7 @@ public final class WorkoutService extends Service {
     }
 
     private Notification build(String title, String stats) {
-        Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        Intent open = new Intent(this, MainActivity.class).putExtra("tab", 1);
         open.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent tap = PendingIntent.getActivity(this, ID, open,
             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
@@ -88,7 +91,7 @@ public final class WorkoutService extends Service {
             .setContentTitle(title).setContentText(stats)
             .setStyle(new Notification.BigTextStyle().bigText(stats))
             .setContentIntent(tap).setColor(0xff059669)
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setVisibility(details ? Notification.VISIBILITY_PUBLIC : Notification.VISIBILITY_SECRET)
             .setCategory(Notification.CATEGORY_SERVICE)
             .setOngoing(true).setOnlyAlertOnce(true)
             .setWhen(startedAt).setUsesChronometer(true).setShowWhen(true).build();
@@ -100,7 +103,7 @@ public final class WorkoutService extends Service {
 
     @Override public void onDestroy() {
         running = null;
-        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopForeground(true);
         super.onDestroy();
     }
 

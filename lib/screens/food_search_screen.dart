@@ -28,6 +28,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
   double _customGrams = _initialFood.servingGrams;
 
   int _searchId = 0;
+  DateTime? _cachedAt;
   bool _searchingOnline = false;
   List<FoodItem> _onlineResults = [];
   String _lastOnlineQuery = '';
@@ -52,19 +53,24 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
 
   Future<void> _runOnlineSearch() async {
     final q = _searchCtrl.text.trim();
-    if (q.length < 2) return;
+    if (q.length < 2 || (_searchingOnline && _lastOnlineQuery == q)) return;
+    FocusScope.of(context).unfocus();
     final request = ++_searchId;
     setState(() {
       _searchingOnline = true;
+      _cachedAt = null;
       _lastOnlineQuery = q;
       _onlineResults = [];
     });
     final tr = CaloraI18n.isTR(widget.state.region);
     try {
-      final res = await OpenFoodFactsService.searchOnline(q, widget.state.region);
+      final res = await OpenFoodFactsService.lookup(q, widget.state.region);
       if (!mounted || request != _searchId) return;
-      setState(() => _onlineResults = res);
-      if (res.isEmpty && _searchCtrl.text.trim() == q) {
+      setState(() {
+        _onlineResults = res.items;
+        _cachedAt = res.saved;
+      });
+      if (res.items.isEmpty && _searchCtrl.text.trim() == q) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(tr ? 'Kalori bilgisi olan ürün bulunamadı.' : 'No products with calorie data found.'),
         ));
@@ -79,6 +85,56 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     }
   }
 
+  Future<void> _editAmount(FoodItem food) async {
+    final tr = CaloraI18n.isTR(widget.state.region);
+    final unit = food.measure;
+    final form = GlobalKey<FormState>();
+    final amount = await showDialog<double>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(tr ? 'Miktar ($unit)' : 'Amount ($unit)'),
+        content: Form(
+          key: form,
+          child: TextFormField(
+            autofocus: true,
+            initialValue: _amountText(_customGrams),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(suffixText: unit),
+            validator: (text) {
+              final value = double.tryParse((text ?? '').replaceAll(',', '.'));
+              if (value == null || !value.isFinite || value < 0.1 || value > 10000) {
+                return tr ? '0,1 ile 10.000 arasında gir.' : 'Enter 0.1 to 10,000.';
+              }
+              return null;
+            },
+            onSaved: (text) => Navigator.of(dialog).pop(double.parse(text!.replaceAll(',', '.'))),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(tr ? 'İptal' : 'Cancel')),
+          FilledButton(onPressed: () {
+            if (form.currentState!.validate()) form.currentState!.save();
+          }, child: Text(tr ? 'Uygula' : 'Apply')),
+        ],
+      ),
+    );
+    if (mounted && amount != null) setState(() => _customGrams = amount);
+  }
+
+  String _amountText(double n) => n < 0.01 ? '<0.01' : n.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+
+  void _selectUnit(FoodItem item, bool grams) {
+    if (grams == _byGram) return;
+    setState(() {
+      if (grams) {
+        _customGrams = _qty * item.servingGrams;
+      } else {
+        _qty = _customGrams / item.servingGrams;
+      }
+      _byGram = grams;
+    });
+  }
+
   void _selectItem(FoodItem item) {
     HapticFeedback.selectionClick();
     setState(() {
@@ -86,7 +142,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
         _expandedId = null;
       } else {
         _expandedId = item.id;
-        _byGram = false;
+        _byGram = item.isOnlineResult;
         _qty = 1.0;
         _customGrams = item.servingGrams;
       }
@@ -115,7 +171,8 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
   Widget build(BuildContext context) {
     final tr = CaloraI18n.isTR(widget.state.region);
     final localItems = _filteredLocal;
-    final allItems = [...localItems, if (_searchCtrl.text.trim() == _lastOnlineQuery) ..._onlineResults];
+    final matching = _searchCtrl.text.trim() == _lastOnlineQuery;
+    final allItems = [if (matching) ..._onlineResults, ...localItems];
 
     return Scaffold(
       backgroundColor: context.cBg,
@@ -198,17 +255,24 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                 onSubmitted: (_) => _runOnlineSearch(),
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.cInk),
                 decoration: InputDecoration(
-                  hintText: tr ? 'Ekmek, çay, elma, kruvasan, döner, tavuk...' : 'Bread, tea, apple, croissant, döner, chicken...',
+                  hintText: tr ? 'Besin adı veya barkod numarası' : 'Food name or barcode number',
                   hintStyle: TextStyle(fontSize: 13, color: context.cInk3),
                   prefixIcon: Icon(Icons.search_rounded, color: context.cEmerald),
-                  suffixIcon: _searchCtrl.text.isNotEmpty
-                      ? IconButton(
-                          icon: Icon(Icons.close_rounded, size: 18, color: context.cInk3),
-                          onPressed: () {
-                            _searchCtrl.clear();
-                            setState(() => _onlineResults = []);
-                          },
-                        )
+                  suffixIcon: _searchCtrl.text.trim().length >= 2
+                      ? Row(mainAxisSize: MainAxisSize.min, children: [
+                          IconButton(
+                            tooltip: tr ? 'Open Food Facts’te ara' : 'Search Open Food Facts',
+                            onPressed: _searchingOnline && matching ? null : _runOnlineSearch,
+                            icon: Icon(Icons.public_rounded, size: 19, color: context.cEmerald),
+                          ),
+                          IconButton(
+                            icon: Icon(Icons.close_rounded, size: 18, color: context.cInk3),
+                            onPressed: () {
+                              _searchCtrl.clear();
+                              setState(() => _onlineResults = []);
+                            },
+                          ),
+                        ])
                       : null,
                   filled: true,
                   fillColor: context.cSurface,
@@ -309,6 +373,15 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
             ),
             const SizedBox(height: 8),
 
+            if (matching && _searchingOnline) const LinearProgressIndicator(minHeight: 2),
+            if (matching && _cachedAt != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Text(tr
+                    ? 'Bağlantı yok. ${_cachedAt!.day}.${_cachedAt!.month} tarihli kayıtlar gösteriliyor.'
+                    : 'Offline results saved on ${_cachedAt!.month}/${_cachedAt!.day}.',
+                    style: TextStyle(color: context.cAmber, fontSize: 12)),
+              ),
             // Results List + OpenFoodFacts Live Global Search Footer
             Expanded(
               child: ListView.builder(
@@ -319,12 +392,12 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                     return Padding(
                       padding: const EdgeInsets.only(top: 10),
                       child: OutlinedButton.icon(
-                        onPressed: _searchingOnline ? null : _runOnlineSearch,
-                        icon: _searchingOnline
+                        onPressed: _searchingOnline && matching ? null : _runOnlineSearch,
+                        icon: _searchingOnline && matching
                             ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.public_rounded, size: 18),
                         label: Text(
-                          _searchingOnline
+                          _searchingOnline && matching
                               ? (tr ? 'Open Food Facts’te aranıyor…' : 'Searching OpenFoodFacts...')
                               : (tr
                                   ? '"${_searchCtrl.text.trim()}" için Open Food Facts’te ara'
@@ -386,7 +459,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                                         const SizedBox(height: 2),
                                         Text(
                                           item.isOnlineResult
-                                              ? 'Open Food Facts • 100 g'
+                                              ? 'Open Food Facts • 100 ${item.measure}'
                                               : '1 ${item.displayUnit(widget.state.region)} (${item.servingGrams.round()}g) • P ${item.protein.toStringAsFixed(1)}g',
                                           style: TextStyle(fontSize: 11.5, color: context.cInk2),
                                         ),
@@ -421,15 +494,15 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                                         child: _UnitSwitchBtn(
                                           label: item.displayUnit(widget.state.region),
                                           active: !_byGram,
-                                          onTap: () => setState(() => _byGram = false),
+                                          onTap: () => _selectUnit(item, false),
                                         ),
                                       ),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: _UnitSwitchBtn(
-                                          label: tr ? 'Gram (g)' : 'Grams (g)',
+                                          label: item.measure == 'ml' ? 'ml' : tr ? 'Gram (g)' : 'Grams (g)',
                                           active: _byGram,
-                                          onTap: () => setState(() => _byGram = true),
+                                          onTap: () => _selectUnit(item, true),
                                         ),
                                       ),
                                     ],
@@ -444,9 +517,9 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                                           HapticFeedback.selectionClick();
                                           setState(() {
                                             if (_byGram) {
-                                              _customGrams = (_customGrams - 25).clamp(10, 1500);
+                                              _customGrams = (_customGrams - 25).clamp(0.1, 10000);
                                             } else {
-                                              _qty = (_qty - 0.5).clamp(0.5, 15.0);
+                                              _qty = _qty > 0.5 ? _qty - 0.5 : _qty;
                                             }
                                           });
                                         },
@@ -454,15 +527,21 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                                       Expanded(
                                         child: Column(
                                           children: [
+                                            if (_byGram)
+                                              TextButton.icon(
+                                                onPressed: () => _editAmount(item),
+                                                icon: const Icon(Icons.edit_outlined, size: 15),
+                                                label: Text('${_amountText(_customGrams)} ${item.measure}',
+                                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: context.cInk)),
+                                              )
+                                            else
+                                              Text('${_amountText(_qty)} ${item.displayUnit(widget.state.region)}',
+                                                textAlign: TextAlign.center,
+                                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: context.cInk)),
                                             Text(
-                                              _byGram
-                                                  ? '${_customGrams.round()} g'
-                                                  : '${_qty == _qty.roundToDouble() ? _qty.round() : _qty} ${item.displayUnit(widget.state.region)}',
-                                              textAlign: TextAlign.center,
-                                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: context.cInk),
-                                            ),
-                                            Text(
-                                              '${calc.kcal} kcal • P ${calc.p}g • K ${calc.c}g • Y ${calc.f}g',
+                                              item.hasMacros
+                                                ? '${calc.kcal} kcal • P ${calc.p}g • K ${calc.c}g • Y ${calc.f}g'
+                                                : '${calc.kcal} kcal • ${tr ? "Eksik makro bilgisi" : "Incomplete macros"}',
                                               textAlign: TextAlign.center,
                                               style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.cEmerald),
                                             ),
@@ -475,9 +554,9 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                                           HapticFeedback.selectionClick();
                                           setState(() {
                                             if (_byGram) {
-                                              _customGrams = (_customGrams + 25).clamp(10, 1500);
+                                              _customGrams = (_customGrams + 25).clamp(0.1, 10000);
                                             } else {
-                                              _qty = (_qty + 0.5).clamp(0.5, 15.0);
+                                              _qty = _qty + 0.5 <= 15 ? _qty + 0.5 : _qty;
                                             }
                                           });
                                         },

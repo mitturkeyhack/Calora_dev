@@ -5,6 +5,7 @@ import 'package:calora/data/open_food_facts_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test(
@@ -65,5 +66,58 @@ void main() {
       () => MockClient((_) async => http.Response('Service Unavailable', 503)),
     );
     await expectLater(result, throwsA(isA<http.ClientException>()));
+  });
+
+  test('Barcode lookup retries once and labels cached results after failure',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    var calls = 0;
+    await http.runWithClient(() async {
+      final live =
+          await OpenFoodFactsService.lookup('3017620422003', AppRegion.tr);
+      expect(calls, 2);
+      expect(live.saved, isNull);
+      expect(live.items.single.kcal, 539);
+      expect(live.items.single.hasMacros, false);
+      final cached =
+          await OpenFoodFactsService.lookup('3017620422003', AppRegion.tr);
+      expect(cached.saved, isNotNull);
+      expect(cached.items.single.nameTR, 'Nutella');
+      expect(cached.items.single.fat, 30.9);
+      expect(cached.items.single.hasMacros, false);
+      await expectLater(
+          OpenFoodFactsService.lookup('3017620422011', AppRegion.tr),
+          throwsA(isA<http.ClientException>()));
+    },
+        () => MockClient((r) async {
+              calls++;
+              expect(r.url.host, 'world.openfoodfacts.org');
+              if (calls == 1) return http.Response('temporary error', 503);
+              if (calls > 2) return http.Response('slow down', 429);
+              expect(r.url.path, '/api/v2/product/3017620422003.json');
+              return http.Response(
+                  jsonEncode({
+                    'product': {
+                      'code': '3017620422003',
+                      'product_name': 'Nutella',
+                      'nutriments': {'energy-kcal_100g': 539, 'fat_100g': 30.9}
+                    }
+                  }),
+                  200);
+            }));
+  });
+  test('Unknown barcode cannot return a different product', () async {
+    final result = await http.runWithClient(
+        () => OpenFoodFactsService.searchOnline('3017620422003', AppRegion.tr),
+        () => MockClient((_) async => http.Response(
+            jsonEncode({
+              'product': {
+                'code': '00000000',
+                'product_name': 'Another',
+                'nutriments': {'energy-kcal_100g': 99}
+              }
+            }),
+            200)));
+    expect(result, isEmpty);
   });
 }

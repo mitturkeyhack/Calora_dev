@@ -429,8 +429,17 @@ class _RunLockScreenState extends State<RunLockScreen> {
                           ),
 
                           Text(
-                            tr ? 'Android kilit ekranında görmek için bildirimlere ve konuma izin ver.'
-                               : 'Allow location and notifications to show your workout on the Android lock screen.',
+                            !s.supportsAlerts
+                                ? (tr ? 'Sistem bildirimi Android uygulamasında çalışır.' : 'System notifications are available on Android.')
+                                : !s.runActive
+                                    ? (tr ? 'Antrenman duraklatıldı.' : 'Workout paused.')
+                                    : !s.showingWorkout
+                                        ? (tr ? 'Konum iznini ve GPS’i kontrol et. Canlı bildirim etkin değil.' : 'Check location access and GPS. Live notification inactive.')
+                                        : !s.workoutAllowed
+                                            ? (tr ? 'Profilde Antrenman bildirimlerine izin ver.' : 'Allow workout notifications in your profile.')
+                                            : s.lockDetails
+                                                ? (tr ? 'Canlı bildirim açık. Kilit ekranı görünürlüğünü Android belirler.' : 'Live notification on. Android controls lock screen visibility.')
+                                                : (tr ? 'Kilit ekranı ayrıntıları profilde kapalı.' : 'Lock screen details disabled in profile.'),
                             textAlign: TextAlign.center,
                             style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 12),
                           ),

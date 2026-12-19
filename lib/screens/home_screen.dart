@@ -194,6 +194,15 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (state.meals.any((meal) => !meal.hasMacros))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text(
+                        tr ? 'Bazı öğünlerin makro değerleri eksik. Toplamlar bilinen miktarları içerir.'
+                           : 'Some meals have missing macros. Totals include only known amounts.',
+                        style: TextStyle(fontSize: 12, color: context.cInk2),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -436,7 +445,9 @@ class HomeScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${mealSlotLabel(meal.slot, state.region)} • P ${meal.protein.round()}g • K ${meal.carbs.round()}g • Y ${meal.fat.round()}g',
+                                  !meal.hasMacros
+                                      ? (tr ? 'Eksik makro bilgisi' : 'Incomplete macros')
+                                      : '${mealSlotLabel(meal.slot, state.region)} • P ${meal.protein.round()}g • K ${meal.carbs.round()}g • Y ${meal.fat.round()}g',
                                   style: TextStyle(fontSize: 11.5, color: context.cInk2),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,

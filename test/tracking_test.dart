@@ -215,6 +215,10 @@ void main() {
     expect(calls.last.method, 'update');
     expect(calls.last.arguments['stats'], contains('0.01 km'));
     expect(calls.last.arguments['stats'], isNot(contains('41.0001')));
+    expect(calls.last.arguments['details'], isTrue);
+    state.toggleBoolSetting('lockDetails');
+    await tester.pump();
+    expect(calls.last.arguments['details'], isFalse);
     expect(state.runSeconds, 6);
     await tester.runAsync(state.toggleRun);
     expect(calls.last.method, 'stop');
