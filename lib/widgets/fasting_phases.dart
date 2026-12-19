@@ -130,7 +130,7 @@ class _FastingPhasesState extends State<FastingPhases>
   Widget build(BuildContext context) {
     final shown = _shown;
     final description = Text(_details(shown),
-        style: TextStyle(color: context.cInk2, fontSize: 13, height: 1.4));
+        style: TextStyle(color: context.cInk2, fontSize: 12.5, height: 1.4));
     final duration =
         _reduce ? Duration.zero : const Duration(milliseconds: 460);
     return Container(
@@ -146,7 +146,7 @@ class _FastingPhasesState extends State<FastingPhases>
               Expanded(
                   child: Text(tr ? 'Tahmini fazlar' : 'Estimated phases',
                       style: TextStyle(
-                          fontSize: 17,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w800,
                           color: context.cInk))),
               if (_preview != null)
@@ -259,7 +259,7 @@ class _FastingPhasesState extends State<FastingPhases>
                   Text(
                       '${tr ? "FAZ" : "PHASE"} 0${shown + 1}   /   ${_ranges[shown]} ${tr ? "SA" : "H"}',
                       style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: 11.5,
                           letterSpacing: 1.1,
                           fontWeight: FontWeight.w700,
                           color: Color(0xfff7f1e9))),
@@ -267,7 +267,7 @@ class _FastingPhasesState extends State<FastingPhases>
                   Text(_title(shown),
                       style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 21,
+                          fontSize: 18,
                           fontWeight: FontWeight.w800,
                           height: 1.12,
                           letterSpacing: -.45,

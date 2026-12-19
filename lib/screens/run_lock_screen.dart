@@ -432,7 +432,7 @@ class _RunLockScreenState extends State<RunLockScreen> {
                             tr ? 'Android kilit ekranında görmek için bildirimlere ve konuma izin ver.'
                                : 'Allow location and notifications to show your workout on the Android lock screen.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13),
+                            style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 12),
                           ),
                         ],
                       ],

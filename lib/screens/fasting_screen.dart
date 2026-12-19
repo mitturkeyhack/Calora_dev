@@ -102,7 +102,7 @@ class FastingScreen extends StatelessWidget {
                 final compact = bounds.maxWidth < 270 ||
                     MediaQuery.textScalerOf(context).scale(14) > 18;
                 final ring = SizedBox.square(
-                  dimension: 136,
+                  dimension: 144,
                   child: CustomPaint(
                     painter: RingGaugePainter(
                       progress: progress,
@@ -119,13 +119,13 @@ class FastingScreen extends StatelessWidget {
                             Column(mainAxisSize: MainAxisSize.min, children: [
                           Text(tr ? 'GEÇEN SÜRE' : 'ELAPSED',
                               style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
                                   color: context.cInk2)),
                           const SizedBox(height: 4),
                           Text(ScienceEngine.formatDuration(seconds),
                               style: TextStyle(
-                                  fontSize: 22,
+                                  fontSize: 25,
                                   fontWeight: FontWeight.w900,
                                   color: context.cInk,
                                   fontFeatures: const [
@@ -134,7 +134,7 @@ class FastingScreen extends StatelessWidget {
                           const SizedBox(height: 3),
                           Text('${(progress * 100).floor()}%',
                               style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w800,
                                   color: context.cAmber)),
                         ]),
@@ -162,7 +162,7 @@ class FastingScreen extends StatelessWidget {
                             : '${tr ? "Kalan" : "Left"} ${ScienceEngine.formatDuration(target - seconds)}',
                         style: TextStyle(
                             color: context.cInk,
-                            fontSize: 17,
+                            fontSize: 14,
                             fontWeight: FontWeight.w800,
                             fontFeatures: const [
                               FontFeature.tabularFigures()
@@ -194,7 +194,7 @@ class FastingScreen extends StatelessWidget {
                                       ? (tr ? 'Devam et' : 'Resume')
                                       : (tr ? 'Orucu başlat' : 'Start fast'),
                               style: const TextStyle(
-                                  fontSize: 14, fontWeight: FontWeight.w700))),
+                                  fontSize: 14, fontWeight: FontWeight.w800))),
                     ),
                   ],
                 );

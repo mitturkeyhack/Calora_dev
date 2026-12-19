@@ -204,7 +204,7 @@ class _TrackLabel extends StatelessWidget {
       child: Text(text,
           maxLines: 1,
           style: const TextStyle(
-              fontSize: 15,
+              fontSize: 13.5,
               fontWeight: FontWeight.w600,
               color: Color(0xffe5fff5),
               letterSpacing: .1)),

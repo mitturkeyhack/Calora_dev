@@ -215,10 +215,12 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
                 border: Border.all(color: context.cBorder),
               ),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Wrap(
                     alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.end,
+                    spacing: 16,
+                    crossAxisAlignment: WrapCrossAlignment.start,
                     runSpacing: 8,
                     children: [
                       Column(
@@ -245,6 +247,7 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
                             tr ? 'Aktif / Toplam (${s.currentWeightKg.toStringAsFixed(0)}kg)' : 'Active / Total (${s.currentWeightKg.toStringAsFixed(0)}kg)',
                             style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: context.cInk2),
                           ),
+                          const SizedBox(height: 6),
                           Text(
                             '${s.runActiveKcal.round()} / ${s.runTotalKcal.round()} kcal',
                             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: context.cCoral),
@@ -348,9 +351,12 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
                 border: Border.all(color: context.cBorder),
               ),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Wrap(
                     alignment: WrapAlignment.spaceBetween,
+                    spacing: 16,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     runSpacing: 6,
                     children: [
                       Text(

@@ -1,85 +1,87 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
+
 import '../core/i18n.dart';
 import 'food_models.dart';
 
-/// Live Online Fallback Search via OpenFoodFacts Global Database (3M+ TR, EU & US products)
 class OpenFoodFactsService {
-  static Future<List<FoodItem>> searchOnline(String query, AppRegion region) async {
+  static Future<List<FoodItem>> searchOnline(
+      String query, AppRegion region) async {
     final trimmed = query.trim();
     if (trimmed.length < 2) return [];
-
-    try {
-      final cc = region == AppRegion.tr
-          ? 'tr'
-          : region == AppRegion.us
-              ? 'us'
-              : 'world';
-      final uri = Uri.https('world.openfoodfacts.org', '/cgi/search.pl', {
-        'search_terms': trimmed,
-        'search_simple': '1',
-        'action': 'process',
-        'json': '1',
-        'page_size': '12',
-        'cc': cc,
-        'fields': 'code,product_name,product_name_tr,product_name_en,brands,nutriments,serving_quantity',
-      });
-
-      final res = await http.get(
-        uri,
-        headers: {'User-Agent': 'CaloraApp/1.0 (Android; support@calora.app)'},
-      ).timeout(const Duration(seconds: 6));
-
-      if (res.statusCode != 200) return [];
-      final decoded = jsonDecode(res.body) as Map<String, dynamic>;
-      final products = (decoded['products'] as List?) ?? [];
-
-      final results = <FoodItem>[];
-      for (final raw in products) {
-        if (raw is! Map<String, dynamic>) continue;
-        final nutr = raw['nutriments'] as Map<String, dynamic>?;
-        if (nutr == null) continue;
-
-        final kcal100 = (nutr['energy-kcal_100g'] as num?)?.toDouble() ??
-            ((nutr['energy_100g'] as num?) != null ? ((nutr['energy_100g'] as num).toDouble() / 4.184) : null);
-        if (kcal100 == null || kcal100 <= 0) continue;
-
-        final p100 = (nutr['proteins_100g'] as num?)?.toDouble() ?? 0.0;
-        final c100 = (nutr['carbohydrates_100g'] as num?)?.toDouble() ?? 0.0;
-        final f100 = (nutr['fat_100g'] as num?)?.toDouble() ?? 0.0;
-
-        final baseName = ((raw['product_name_tr'] as String?)?.trim().isNotEmpty == true
-                ? raw['product_name_tr'] as String
-                : (raw['product_name'] as String?) ?? (raw['product_name_en'] as String?) ?? '')
-            .trim();
-        if (baseName.isEmpty) continue;
-
-        final brand = ((raw['brands'] as String?) ?? '').split(',').first.trim();
-        final fullName = brand.isNotEmpty && !baseName.toLowerCase().contains(brand.toLowerCase())
-            ? '$baseName ($brand)'
-            : baseName;
-
-        results.add(FoodItem(
-          id: 'off_${raw['code'] ?? results.length}',
-          category: FoodCategory.meal,
-          culture: FoodCulture.global,
-          icon: '🌐',
-          nameTR: fullName,
-          nameEN: fullName,
-          aliases: brand,
-          unitTR: '100g Porsiyon',
-          unitEN: '100g Serving',
-          servingGrams: 100,
-          kcal: kcal100,
-          protein: p100,
-          carbs: c100,
-          fat: f100,
-          isOnlineResult: true,
-        ));
-      }
-      return results;
-    } catch (_) {
-      return [];
+    final tr = CaloraI18n.isTR(region);
+    final uri = Uri.https('search.openfoodfacts.org', '/search', {
+      'q': trimmed,
+      'langs': [if (tr) 'tr', 'en'],
+      'page_size': '12',
+      'fields':
+          'code,product_name,product_name_tr,product_name_en,brands,nutriments',
+    });
+    final res = await http.get(
+      uri,
+      headers: {'User-Agent': 'CaloraApp/1.0 (Android; support@calora.app)'},
+    ).timeout(const Duration(seconds: 8));
+    if (res.statusCode != 200) {
+      throw http.ClientException('Open Food Facts HTTP ${res.statusCode}');
     }
+    final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+    if (decoded is! Map || decoded['hits'] is! List) {
+      throw const FormatException('Missing Open Food Facts hits');
+    }
+    final results = <FoodItem>[];
+    for (final raw in decoded['hits'] as List) {
+      if (raw is! Map) continue;
+      final nutr = raw['nutriments'];
+      if (nutr is! Map) continue;
+      final kj = _value(nutr['energy-kj_100g'] ?? nutr['energy_100g']);
+      final kcal =
+          _value(nutr['energy-kcal_100g']) ?? (kj == null ? null : kj / 4.184);
+      if (kcal == null || kcal > 900) continue;
+      final name = [
+        if (tr) raw['product_name_tr'],
+        raw['product_name'],
+        raw['product_name_en'],
+      ]
+          .whereType<String>()
+          .map((n) => n.trim())
+          .firstWhere((n) => n.isNotEmpty, orElse: () => '');
+      if (name.isEmpty) continue;
+      final brands = raw['brands'];
+      final brand = (brands is List ? brands.firstOrNull : brands)
+              ?.toString()
+              .split(',')
+              .first
+              .replaceFirst(RegExp(r'^[a-z]{2}:'), '')
+              .trim() ??
+          '';
+      final fullName =
+          brand.isNotEmpty && !name.toLowerCase().contains(brand.toLowerCase())
+              ? '$name ($brand)'
+              : name;
+      results.add(FoodItem(
+        id: 'off_${raw['code'] ?? results.length}',
+        category: FoodCategory.meal,
+        culture: FoodCulture.global,
+        icon: '🌐',
+        nameTR: fullName,
+        nameEN: fullName,
+        aliases: brand,
+        unitTR: 'Porsiyon',
+        unitEN: 'Serving',
+        servingGrams: 100,
+        kcal: kcal,
+        protein: _value(nutr['proteins_100g']) ?? 0,
+        carbs: _value(nutr['carbohydrates_100g']) ?? 0,
+        fat: _value(nutr['fat_100g']) ?? 0,
+        isOnlineResult: true,
+      ));
+    }
+    return results;
+  }
+
+  static double? _value(Object? raw) {
+    final value = double.tryParse(raw.toString());
+    return value != null && value.isFinite && value >= 0 ? value : null;
   }
 }

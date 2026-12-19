@@ -34,11 +34,21 @@ class HomeScreen extends StatelessWidget {
             // Tier 1: Date + Streak + PRO + Top-Right Profile Avatar
             Row(
               children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.asset(
+                    'assets/images/calora_icon.png',
+                    width: 36,
+                    height: 36,
+                    fit: BoxFit.cover,
+                    semanticLabel: 'Calora',
+                  ),
+                ),
+                const SizedBox(width: 9),
                 Expanded(
                   child: Text(
                     today,
                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: context.cInk2),
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 Container(
@@ -304,24 +314,37 @@ class HomeScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(tr ? '⏱ Oruç' : '⏱ Fasting', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.cInk2)),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(color: context.cAmberSoft, borderRadius: BorderRadius.circular(6)),
-                                child: Text(state.fastingPlan, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: context.cAmber)),
-                              ),
-                            ],
+                          SizedBox(
+                            width: double.infinity,
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 4,
+                              runSpacing: 4,
+                              children: [
+                                Text(tr ? '⏱ Oruç' : '⏱ Fasting', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.cInk2)),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(color: context.cAmberSoft, borderRadius: BorderRadius.circular(6)),
+                                  child: Text(state.fastingPlan, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: context.cAmber)),
+                                ),
+                              ],
+                            ),
                           ),
                           const SizedBox(height: 8),
-                          Text(
-                            ScienceEngine.formatDuration(state.fastingSeconds),
-                            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: context.cInk, fontFeatures: const [FontFeature.tabularFigures()]),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              ScienceEngine.formatDuration(state.fastingSeconds),
+                              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: context.cInk, fontFeatures: const [FontFeature.tabularFigures()]),
+                            ),
                           ),
                           Text(
-                            state.fastingActive ? (tr ? 'Oruç sürüyor' : 'Fasting') : (tr ? 'Duraklatıldı' : 'Paused'),
+                            state.fastingActive
+                                ? (tr ? 'Oruç sürüyor' : 'Fasting')
+                                : state.fastingSeconds > 0
+                                    ? (tr ? 'Duraklatıldı' : 'Paused')
+                                    : (tr ? 'Hazır' : 'Ready'),
                             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.cAmber),
                           ),
                           const SizedBox(height: 10),
@@ -490,9 +513,11 @@ class _MacroBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final pct = (value / (goal > 0 ? goal : 1)).clamp(0.0, 1.0);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          spacing: 6,
+          alignment: WrapAlignment.spaceBetween,
           children: [
             Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.cInk2)),
             Text('${value}g / ${goal}g', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.cInk)),

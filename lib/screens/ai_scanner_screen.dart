@@ -41,7 +41,7 @@ class _AiScannerScreenState extends State<AiScannerScreen> {
       padding: const EdgeInsets.all(18),
       children: [
         Text(tr ? 'Öğün ekle' : 'Add a meal',
-            style: Theme.of(context).textTheme.headlineSmall),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: context.cInk)),
         const SizedBox(height: 16),
         ClipRRect(
           borderRadius: BorderRadius.circular(24),
@@ -57,10 +57,14 @@ class _AiScannerScreenState extends State<AiScannerScreen> {
         const SizedBox(height: 12),
         Wrap(alignment: WrapAlignment.center, spacing: 12, children: [
           OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                  textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
               onPressed: () => _pick(ImageSource.camera),
               icon: const Icon(Icons.camera_alt_outlined),
               label: Text(tr ? 'Kamera' : 'Camera')),
           OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                  textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
               onPressed: () => _pick(ImageSource.gallery),
               icon: const Icon(Icons.photo_outlined),
               label: Text(tr ? 'Galeri' : 'Gallery')),
@@ -73,11 +77,14 @@ class _AiScannerScreenState extends State<AiScannerScreen> {
         const SizedBox(height: 16),
         Text(tr
             ? 'Fotoğraf yalnızca önizleme içindir. Kalori ve besin değerlerini hesaplamak için yiyeceği ve miktarı seç.'
-            : 'The photo is for reference only. Select the food and portion to calculate calories and nutrients.'),
+            : 'The photo is for reference only. Select the food and portion to calculate calories and nutrients.',
+            style: TextStyle(fontSize: 12, color: context.cInk2)),
         const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => FoodSearchScreen(state: widget.state))),
+          style: FilledButton.styleFrom(
+              textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
           icon: const Icon(Icons.search),
           label: Text(tr ? 'Besin ve porsiyon seç' : 'Choose food and portion'),
         ),

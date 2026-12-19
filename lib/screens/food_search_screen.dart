@@ -21,11 +21,13 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   FoodCategory _category = FoodCategory.all;
   MealSlot _slot = MealSlot.breakfast;
-  String? _expandedId = 'tam_bugday';
+  static final _initialFood = kFoodCatalog.firstWhere((item) => item.id == 'tam_bugday');
+  String? _expandedId = _initialFood.id;
   bool _byGram = false;
   double _qty = 1.0;
-  double _customGrams = 100.0;
+  double _customGrams = _initialFood.servingGrams;
 
+  int _searchId = 0;
   bool _searchingOnline = false;
   List<FoodItem> _onlineResults = [];
   String _lastOnlineQuery = '';
@@ -51,16 +53,30 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
   Future<void> _runOnlineSearch() async {
     final q = _searchCtrl.text.trim();
     if (q.length < 2) return;
+    final request = ++_searchId;
     setState(() {
       _searchingOnline = true;
       _lastOnlineQuery = q;
+      _onlineResults = [];
     });
-    final res = await OpenFoodFactsService.searchOnline(q, widget.state.region);
-    if (!mounted) return;
-    setState(() {
-      _onlineResults = res;
-      _searchingOnline = false;
-    });
+    final tr = CaloraI18n.isTR(widget.state.region);
+    try {
+      final res = await OpenFoodFactsService.searchOnline(q, widget.state.region);
+      if (!mounted || request != _searchId) return;
+      setState(() => _onlineResults = res);
+      if (res.isEmpty && _searchCtrl.text.trim() == q) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tr ? 'Kalori bilgisi olan ürün bulunamadı.' : 'No products with calorie data found.'),
+        ));
+      }
+    } on Exception {
+      if (!mounted || request != _searchId || _searchCtrl.text.trim() != q) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr ? 'Open Food Facts’e ulaşılamadı. Tekrar deneyebilirsin.' : 'Could not reach Open Food Facts. Please try again.'),
+      ));
+    } finally {
+      if (mounted && request == _searchId) setState(() => _searchingOnline = false);
+    }
   }
 
   void _selectItem(FoodItem item) {
@@ -309,10 +325,10 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                             : const Icon(Icons.public_rounded, size: 18),
                         label: Text(
                           _searchingOnline
-                              ? (tr ? 'Küresel veritabanında aranıyor...' : 'Searching OpenFoodFacts...')
+                              ? (tr ? 'Open Food Facts’te aranıyor…' : 'Searching OpenFoodFacts...')
                               : (tr
-                                  ? '"${_searchCtrl.text.trim()}" için Çevrimiçi Global Ara (3M+ Ürün)'
-                                  : 'Search "${_searchCtrl.text.trim()}" Online (3M+ Products)'),
+                                  ? '"${_searchCtrl.text.trim()}" için Open Food Facts’te ara'
+                                  : 'Search "${_searchCtrl.text.trim()}" on Open Food Facts'),
                           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                         ),
                         style: OutlinedButton.styleFrom(
@@ -364,12 +380,14 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                                         Text(
                                           item.displayName(widget.state.region),
                                           style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.cInk),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
+                                          maxLines: expanded ? null : 2,
+                                          overflow: expanded ? null : TextOverflow.ellipsis,
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          '1 ${item.displayUnit(widget.state.region)} (${item.servingGrams.round()}g) • P ${item.protein.toStringAsFixed(1)}g',
+                                          item.isOnlineResult
+                                              ? 'Open Food Facts • 100 g'
+                                              : '1 ${item.displayUnit(widget.state.region)} (${item.servingGrams.round()}g) • P ${item.protein.toStringAsFixed(1)}g',
                                           style: TextStyle(fontSize: 11.5, color: context.cInk2),
                                         ),
                                       ],
@@ -433,19 +451,23 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                                           });
                                         },
                                       ),
-                                      Column(
-                                        children: [
-                                          Text(
-                                            _byGram
-                                                ? '${_customGrams.round()} g'
-                                                : '${_qty == _qty.roundToDouble() ? _qty.round() : _qty} ${item.displayUnit(widget.state.region)}',
-                                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: context.cInk),
-                                          ),
-                                          Text(
-                                            '${calc.kcal} kcal • P ${calc.p}g • K ${calc.c}g • Y ${calc.f}g',
-                                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.cEmerald),
-                                          ),
-                                        ],
+                                      Expanded(
+                                        child: Column(
+                                          children: [
+                                            Text(
+                                              _byGram
+                                                  ? '${_customGrams.round()} g'
+                                                  : '${_qty == _qty.roundToDouble() ? _qty.round() : _qty} ${item.displayUnit(widget.state.region)}',
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: context.cInk),
+                                            ),
+                                            Text(
+                                              '${calc.kcal} kcal • P ${calc.p}g • K ${calc.c}g • Y ${calc.f}g',
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.cEmerald),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                       _StepCircleBtn(
                                         icon: Icons.add_rounded,
