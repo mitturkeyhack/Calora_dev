@@ -1,0 +1,11 @@
+{
+  "functions": {
+    "source": "functions",
+    "runtime": "nodejs22",
+    "ignore": ["node_modules", ".git", "test", "*.log", ".secret.local"]
+  },
+  "emulators": {
+    "auth": {"host":"127.0.0.1", "port":9099},
+    "ui": {"enabled":false}
+  }
+}

@@ -1,9 +1,9 @@
+import '../core/i18n.dart';
 import 'food_models.dart';
+import 'regional_produce.dart';
 
-/// Scientifically curated 185+ cross-cultural food catalog
-/// Sources: TürKomp (Turkish National FCDB), USDA FoodData Central, EFSA/CoFID/CIQUAL
-/// Every item includes Turkish + English + European aliases so any dish is searchable everywhere,
-/// while automatically prioritizing the user's local culture.
+/// Base entries use their listed serving sizes. The regional produce extension
+/// uses USDA SR Legacy identifiers and values per 100 g of edible portion.
 const List<FoodItem> kFoodCatalog = [
   // ======================== 1. MEYVELER / FRUITS (28 items) ========================
   FoodItem(id: 'elma', category: FoodCategory.fruit, culture: FoodCulture.global, icon: '🍎',
@@ -98,7 +98,7 @@ const List<FoodItem> kFoodCatalog = [
   FoodItem(id: 'salatalik', category: FoodCategory.veg, culture: FoodCulture.global, icon: '🥒',
     nameTR: 'Salatalık', nameEN: 'Cucumber', aliases: 'gurke concombre pepino hiyar',
     unitTR: 'Adet', unitEN: 'Medium', servingGrams: 110, kcal: 16, protein: 0.7, carbs: 3.6, fat: 0.1),
-  FoodItem(id: 'avokado', category: FoodCategory.veg, culture: FoodCulture.global, icon: '🥑',
+  FoodItem(id: 'avokado', category: FoodCategory.fruit, culture: FoodCulture.global, icon: '🥑',
     nameTR: 'Avokado', nameEN: 'Avocado', aliases: 'avocat aguacate guacamole',
     unitTR: 'Yarım Adet', unitEN: 'Half', servingGrams: 75, kcal: 120, protein: 1.5, carbs: 6.4, fat: 11.0),
   FoodItem(id: 'brokoli', category: FoodCategory.veg, culture: FoodCulture.global, icon: '🥦',
@@ -110,7 +110,7 @@ const List<FoodItem> kFoodCatalog = [
   FoodItem(id: 'marul', category: FoodCategory.veg, culture: FoodCulture.global, icon: '🥬',
     nameTR: 'Yeşil Salata / Marul', nameEN: 'Green Salad / Lettuce', aliases: 'salat laitue lechuga iceberg akdeniz',
     unitTR: 'Büyük Kase', unitEN: 'Bowl', servingGrams: 100, kcal: 15, protein: 1.4, carbs: 2.9, fat: 0.2),
-  FoodItem(id: 'coban_salata', category: FoodCategory.veg, culture: FoodCulture.tr, icon: '🥗',
+  FoodItem(id: 'coban_salata', category: FoodCategory.meal, culture: FoodCulture.tr, icon: '🥗',
     nameTR: 'Çoban Salata (Zeytinyağlı)', nameEN: 'Turkish Shepherd Salad', aliases: 'shepherd salad mevsim salata',
     unitTR: 'Kase', unitEN: 'Bowl', servingGrams: 180, kcal: 96, protein: 2.1, carbs: 8.5, fat: 6.2),
   FoodItem(id: 'havuc', category: FoodCategory.veg, culture: FoodCulture.global, icon: '🥕',
@@ -291,10 +291,10 @@ const List<FoodItem> kFoodCatalog = [
   FoodItem(id: 'simit', category: FoodCategory.bread, culture: FoodCulture.tr, icon: '🥯',
     nameTR: 'Susamlı Simit', nameEN: 'Turkish Sesame Simit', aliases: 'gevrek sokak simidi sesame ring',
     unitTR: 'Adet', unitEN: 'Whole', servingGrams: 100, kcal: 315, protein: 10.2, carbs: 56.0, fat: 5.8),
-  FoodItem(id: 'pogaca', category: FoodCategory.bread, culture: FoodCulture.tr, icon: '🥐',
+  FoodItem(id: 'pogaca', category: FoodCategory.pastry, culture: FoodCulture.tr, icon: '🥐',
     nameTR: 'Peynirli Poğaça', nameEN: 'Turkish Cheese Pastry (Poğaça)', aliases: 'pastane pogaca sade',
     unitTR: 'Adet', unitEN: 'Piece', servingGrams: 80, kcal: 275, protein: 7.4, carbs: 32.0, fat: 13.0),
-  FoodItem(id: 'acma', category: FoodCategory.bread, culture: FoodCulture.tr, icon: '🍩',
+  FoodItem(id: 'acma', category: FoodCategory.pastry, culture: FoodCulture.tr, icon: '🍩',
     nameTR: 'Sade Açma', nameEN: 'Turkish Soft Brioche Roll (Açma)', aliases: 'zeytinli acma pastane',
     unitTR: 'Adet', unitEN: 'Piece', servingGrams: 90, kcal: 332, protein: 7.8, carbs: 42.0, fat: 14.5),
   FoodItem(id: 'lavas', category: FoodCategory.bread, culture: FoodCulture.tr, icon: '🫓',
@@ -306,7 +306,7 @@ const List<FoodItem> kFoodCatalog = [
   FoodItem(id: 'bazlama', category: FoodCategory.bread, culture: FoodCulture.tr, icon: '🫓',
     nameTR: 'Köy Bazlaması', nameEN: 'Turkish Griddle Bread (Bazlama)', aliases: 'gozleme ekmegi',
     unitTR: 'Yarım Adet', unitEN: 'Half', servingGrams: 85, kcal: 224, protein: 6.8, carbs: 45.0, fat: 1.5),
-  FoodItem(id: 'kruvasan', category: FoodCategory.bread, culture: FoodCulture.eu, icon: '🥐',
+  FoodItem(id: 'kruvasan', category: FoodCategory.pastry, culture: FoodCulture.eu, icon: '🥐',
     nameTR: 'Tereyağlı Kruvasan', nameEN: 'Butter Croissant', aliases: 'croissant fransiz cornetto',
     unitTR: 'Adet', unitEN: 'Piece', servingGrams: 60, kcal: 244, protein: 4.9, carbs: 27.5, fat: 12.6),
   FoodItem(id: 'baget', category: FoodCategory.bread, culture: FoodCulture.eu, icon: '🥖',
@@ -318,29 +318,29 @@ const List<FoodItem> kFoodCatalog = [
   FoodItem(id: 'tortilla', category: FoodCategory.bread, culture: FoodCulture.us, icon: '🫓',
     nameTR: 'Tam Buğday Tortilla / Wrap', nameEN: 'Whole Wheat Tortilla Wrap', aliases: 'burrito wrap',
     unitTR: 'Adet', unitEN: '1 Large', servingGrams: 60, kcal: 174, protein: 5.5, carbs: 29.0, fat: 3.8),
-  FoodItem(id: 'yulaf', category: FoodCategory.bread, culture: FoodCulture.global, icon: '🥣',
+  FoodItem(id: 'yulaf', category: FoodCategory.grain, culture: FoodCulture.global, icon: '🥣',
     nameTR: 'Yulaf Ezmesi (Kuru)', nameEN: 'Rolled Oats / Oatmeal', aliases: 'haferflocken flocons davoine porridge',
     unitTR: '3 Yemek Kaşığı', unitEN: 'Half Cup (45g)', servingGrams: 45, kcal: 170, protein: 6.1, carbs: 29.5, fat: 3.1),
-  FoodItem(id: 'bulgur', category: FoodCategory.bread, culture: FoodCulture.tr, icon: '🍚',
+  FoodItem(id: 'bulgur', category: FoodCategory.meal, culture: FoodCulture.tr, icon: '🍚',
     nameTR: 'Bulgur Pilavı', nameEN: 'Turkish Bulgur Pilaf', aliases: 'domatesli bulgur',
     unitTR: 'Porsiyon', unitEN: 'Cup (150g)', servingGrams: 150, kcal: 205, protein: 5.8, carbs: 34.0, fat: 4.8),
-  FoodItem(id: 'pirinc_pilavi', category: FoodCategory.bread, culture: FoodCulture.tr, icon: '🍚',
+  FoodItem(id: 'pirinc_pilavi', category: FoodCategory.meal, culture: FoodCulture.tr, icon: '🍚',
     nameTR: 'Tereyağlı Pirinç Pilavı', nameEN: 'Turkish Butter Rice Pilaf', aliases: 'sehriyeli pilav white rice',
     unitTR: 'Porsiyon', unitEN: 'Cup (150g)', servingGrams: 150, kcal: 248, protein: 4.1, carbs: 41.2, fat: 7.2),
-  FoodItem(id: 'basmati', category: FoodCategory.bread, culture: FoodCulture.global, icon: '🍚',
+  FoodItem(id: 'basmati', category: FoodCategory.grain, culture: FoodCulture.global, icon: '🍚',
     nameTR: 'Haşlanmış Basmati / Yasemin Pirinç', nameEN: 'Steamed Basmati / Jasmine Rice', aliases: 'reis riz arroz',
     unitTR: 'Porsiyon', unitEN: 'Cup (150g)', servingGrams: 150, kcal: 195, protein: 4.2, carbs: 42.8, fat: 0.4),
-  FoodItem(id: 'kinoa', category: FoodCategory.bread, culture: FoodCulture.global, icon: '🌾',
+  FoodItem(id: 'kinoa', category: FoodCategory.grain, culture: FoodCulture.global, icon: '🌾',
     nameTR: 'Haşlanmış Kinoa', nameEN: 'Cooked Quinoa', aliases: 'quinoa',
     unitTR: 'Kase', unitEN: 'Cup (150g)', servingGrams: 150, kcal: 180, protein: 6.6, carbs: 31.9, fat: 2.9),
-  FoodItem(id: 'karabugday', category: FoodCategory.bread, culture: FoodCulture.eu, icon: '🌾',
+  FoodItem(id: 'karabugday', category: FoodCategory.grain, culture: FoodCulture.eu, icon: '🌾',
     nameTR: 'Haşlanmış Karabuğday (Greçka)', nameEN: 'Cooked Buckwheat', aliases: 'buchweizen sarrasin grecka',
     unitTR: 'Kase', unitEN: 'Cup (150g)', servingGrams: 150, kcal: 138, protein: 5.1, carbs: 29.8, fat: 0.9),
-  FoodItem(id: 'makarna_sade', category: FoodCategory.bread, culture: FoodCulture.eu, icon: '🍝',
+  FoodItem(id: 'makarna_sade', category: FoodCategory.meal, culture: FoodCulture.eu, icon: '🍝',
     nameTR: 'Haşlanmış Makarna (Spagetti/Penne)', nameEN: 'Cooked Pasta (Spaghetti/Penne)', aliases: 'nudeln pates',
     unitTR: 'Tabak', unitEN: 'Cup (150g)', servingGrams: 150, kcal: 236, protein: 8.4, carbs: 46.2, fat: 1.4),
-  FoodItem(id: 'granola', category: FoodCategory.bread, culture: FoodCulture.us, icon: '🥣',
-    nameTR: 'Şekersiz Granola / Müsli', nameEN: 'Granola / Muesli', aliases: 'musli cereal kahvaltilik gevrek',
+  FoodItem(id: 'granola', category: FoodCategory.breakfast, culture: FoodCulture.us, icon: '🥣',
+    nameTR: 'Şekersiz Granola / Müsli', nameEN: 'Unsweetened granola / muesli', aliases: 'musli cereal kahvaltilik gevrek',
     unitTR: 'Kase (45g)', unitEN: 'Half Cup (45g)', servingGrams: 45, kcal: 205, protein: 5.5, carbs: 28.0, fat: 7.8),
 
   // ======================== 5. KAHVALTILIK & SÜT / BREAKFAST & DAIRY (20 items) ========================
@@ -386,10 +386,10 @@ const List<FoodItem> kFoodCatalog = [
   FoodItem(id: 'tahin_pekmez', category: FoodCategory.breakfast, culture: FoodCulture.tr, icon: '🍯',
     nameTR: 'Tahin & Pekmez Karışımı', nameEN: 'Tahini & Grape Molasses', aliases: 'sesame paste pekmez',
     unitTR: 'Yemek Kaşığı', unitEN: '1 Tbsp (20g)', servingGrams: 20, kcal: 92, protein: 2.0, carbs: 10.5, fat: 4.8),
-  FoodItem(id: 'tereyagi', category: FoodCategory.breakfast, culture: FoodCulture.global, icon: '🧈',
+  FoodItem(id: 'tereyagi', category: FoodCategory.oil, culture: FoodCulture.global, icon: '🧈',
     nameTR: 'Tereyağı', nameEN: 'Butter', aliases: 'beurre mantequilla',
     unitTR: 'Tatlı Kaşığı', unitEN: '1 Pat (10g)', servingGrams: 10, kcal: 72, protein: 0.1, carbs: 0, fat: 8.1),
-  FoodItem(id: 'zeytinyagi', category: FoodCategory.breakfast, culture: FoodCulture.tr, icon: '🫒',
+  FoodItem(id: 'zeytinyagi', category: FoodCategory.oil, culture: FoodCulture.tr, icon: '🫒',
     nameTR: 'Sızma Zeytinyağı', nameEN: 'Extra Virgin Olive Oil', aliases: 'olivenol huile dolive aceite',
     unitTR: 'Yemek Kaşığı', unitEN: '1 Tbsp (14g)', servingGrams: 14, kcal: 119, protein: 0, carbs: 0, fat: 13.5),
   FoodItem(id: 'avokado_tost', category: FoodCategory.breakfast, culture: FoodCulture.eu, icon: '🥑',
@@ -549,10 +549,10 @@ const List<FoodItem> kFoodCatalog = [
   FoodItem(id: 'karides', category: FoodCategory.protein, culture: FoodCulture.eu, icon: '🦐',
     nameTR: 'Izgara / Haşlama Karides', nameEN: 'Grilled / Boiled Shrimp', aliases: 'garnelen crevettes gambas',
     unitTR: 'Porsiyon (120g)', unitEN: 'Serving (120g)', servingGrams: 120, kcal: 119, protein: 25.0, carbs: 0.4, fat: 1.4),
-  FoodItem(id: 'tofu', category: FoodCategory.protein, culture: FoodCulture.eu, icon: '🧈',
+  FoodItem(id: 'tofu', category: FoodCategory.legume, culture: FoodCulture.eu, icon: '🧈',
     nameTR: 'Izgara Tofu (Vegan Protein)', nameEN: 'Firm Tofu', aliases: 'soya peyniri plant protein',
     unitTR: 'Porsiyon (120g)', unitEN: 'Serving (120g)', servingGrams: 120, kcal: 154, protein: 16.2, carbs: 3.0, fat: 8.6),
-  FoodItem(id: 'kirmizi_mercimek_haslama', category: FoodCategory.protein, culture: FoodCulture.global, icon: '🫘',
+  FoodItem(id: 'kirmizi_mercimek_haslama', category: FoodCategory.legume, culture: FoodCulture.global, icon: '🫘',
     nameTR: 'Haşlanmış Yeşil Mercimek', nameEN: 'Cooked Green / Brown Lentils', aliases: 'linsen lentilles',
     unitTR: 'Kase (150g)', unitEN: 'Cup (150g)', servingGrams: 150, kcal: 174, protein: 13.5, carbs: 30.2, fat: 0.6),
   FoodItem(id: 'tavuk_sis', category: FoodCategory.protein, culture: FoodCulture.tr, icon: '🍢',
@@ -635,4 +635,26 @@ const List<FoodItem> kFoodCatalog = [
   FoodItem(id: 'yulafli_biskuvi', category: FoodCategory.snack, culture: FoodCulture.tr, icon: '🍪',
     nameTR: 'Yulaflı / Tam Buğday Bisküvi', nameEN: 'Digestive / Oat Biscuit', aliases: 'burcak biskrem kraker',
     unitTR: '2 Adet (28g)', unitEN: '2 Biscuits (28g)', servingGrams: 28, kcal: 134, protein: 2.2, carbs: 19.2, fat: 5.4),
+  ...regionalProduce,
 ];
+
+/// Search the local catalog without sending text to a third party.
+List<FoodItem> searchCatalog(String query, AppRegion region, FoodCategory category) {
+  final term = normalizeSearchText(query);
+  final scored = <({FoodItem food, int match, int region, int index})>[];
+  for (final (index, item) in kFoodCatalog.indexed) {
+    if (category != FoodCategory.all && item.category != category) continue;
+    if (!item.matchesQuery(query)) continue;
+    final names = [normalizeSearchText(item.nameTR), normalizeSearchText(item.nameEN)];
+    final score = term.isEmpty || names.contains(term) ? 0 :
+        names.any((name) => name.startsWith(term)) ? 1 :
+        names.any((name) => name.contains(term)) ? 2 : 3;
+    scored.add((food:item,match:score,region:item.regionPriority(region),index:index));
+  }
+  scored.sort((a,b) {
+    if (a.match != b.match) return a.match.compareTo(b.match);
+    if (a.region != b.region) return a.region.compareTo(b.region);
+    return a.index.compareTo(b.index);
+  });
+  return [for (final entry in scored) entry.food];
+}

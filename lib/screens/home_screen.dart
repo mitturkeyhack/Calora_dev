@@ -20,7 +20,7 @@ class HomeScreen extends StatelessWidget {
     final tr = CaloraI18n.isTR(state.region);
     final greeting = CaloraI18n.timeGreeting(state.region);
     final today = CaloraI18n.formattedToday(state.region);
-    final calProgress = (state.caloriesIn / state.targets.calories).clamp(0.0, 1.0);
+    final calProgress = (state.caloriesIn / state.dailyBudget).clamp(0.0, 1.0);
     final waterPct = ((state.waterMl / state.targets.waterMl) * 100).round().clamp(0, 100);
     final initial = state.userName.isNotEmpty ? state.userName[0].toUpperCase() : 'C';
 
@@ -112,6 +112,16 @@ class HomeScreen extends StatelessWidget {
               ),
               child: Column(
                 children: [
+                  Row(children: [
+                    Expanded(child: Text(tr ? 'Günlük kalori hedefi' : 'Daily calorie goal',
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.cInk))),
+                    const SizedBox(width: 8),
+                    Text('${state.targets.calories} kcal', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: context.cEmerald)),
+                  ]),
+                  if (state.caloriesBurned > 0) Align(alignment: Alignment.centerLeft,
+                    child: Text(tr ? 'Egzersiz dahil bugün ${state.dailyBudget} kcal' : 'Including exercise today ${state.dailyBudget} kcal',
+                      style: TextStyle(fontSize: 12, color: context.cInk2))),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       SizedBox(
@@ -133,11 +143,11 @@ class HomeScreen extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  '${state.caloriesRemaining}',
+                                  '${state.caloriesOver > 0 ? state.caloriesOver : state.caloriesRemaining}',
                                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: context.cInk),
                                 ),
                                 Text(
-                                  tr ? 'kalan kcal' : 'left kcal',
+                                  state.caloriesOver > 0 ? (tr ? 'fazla kcal' : 'over kcal') : (tr ? 'kalan kcal' : 'left kcal'),
                                   style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: context.cInk2),
                                 ),
                               ],

@@ -196,13 +196,13 @@ class FastingScreen extends StatelessWidget {
                               style: const TextStyle(
                                   fontSize: 14, fontWeight: FontWeight.w800))),
                     ),
-                    if (paused || seconds >= target)
+                    if (paused || state.fastingActive)
                       TextButton(
                         onPressed: () async {
                           final reset = await showDialog<bool>(
                             context: context,
                             builder: (dialog) => AlertDialog(
-                              title: Text(tr ? 'Orucu bitir?' : 'End fast?'),
+                              title: Text(tr ? 'Oruç sayacını sıfırla?' : 'Reset fasting timer?'),
                               content: Text(tr
                                   ? 'Sayaç sıfırlanır ve bu orucun kalan bildirimleri iptal edilir.'
                                   : 'The timer will reset and remaining alerts for this fast will be cancelled.'),
@@ -222,7 +222,7 @@ class FastingScreen extends StatelessWidget {
                             state.resetFast();
                           }
                         },
-                        child: Text(tr ? 'Orucu bitir' : 'End fast',
+                        child: Text(tr ? 'Bitir ve sıfırla' : 'End & reset',
                             style: const TextStyle(fontSize: 12.5)),
                       ),
                   ],

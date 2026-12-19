@@ -46,3 +46,13 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local Firebase credentials and generated files
+/config/local*.json
+**/google-services.json
+**/*service-account*.json
+/functions/node_modules/
+/functions/.env*
+/functions/.secret*
+/.firebase/
+firebase-debug*.log

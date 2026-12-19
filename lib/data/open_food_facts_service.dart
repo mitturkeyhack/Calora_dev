@@ -67,14 +67,17 @@ class OpenFoodFactsService {
 
   // Only the screen persists results. Cache failures cannot hide a successful lookup.
   static Future<({List<FoodItem> items, DateTime? saved})> lookup(
-      String query, AppRegion region) async {
+      String query, AppRegion region,
+      {String? accountId}) async {
+    final cache =
+        accountId == null ? _cacheKey : 'account.$accountId.$_cacheKey';
     final key = '${region.name}:${query.trim().toLowerCase()}';
     final now = DateTime.now();
     final entries = <Map<String, dynamic>>[];
     SharedPreferences? prefs;
     try {
       prefs = await SharedPreferences.getInstance();
-      for (final line in prefs.getStringList(_cacheKey) ?? <String>[]) {
+      for (final line in prefs.getStringList(cache) ?? <String>[]) {
         final row = jsonDecode(line);
         if (row is! Map<String, dynamic> ||
             row['date'] is! int ||
@@ -127,7 +130,7 @@ class OpenFoodFactsService {
     }
     try {
       await prefs?.setStringList(
-          _cacheKey, entries.take(15).map(jsonEncode).toList());
+          cache, entries.take(15).map(jsonEncode).toList());
     } on Exception {
       // Storage may be unavailable.
     }

@@ -4,13 +4,14 @@ enum AppRegion { tr, eu, us }
 
 class CaloraI18n {
   /// Automatically detect initial region from Android system locale (no onboarding language wall!)
-  static AppRegion detectSystemRegion() {
-    final locale = PlatformDispatcher.instance.locale;
+  static AppRegion detectSystemRegion() => forLocale(PlatformDispatcher.instance.locale);
+
+  static AppRegion forLocale(Locale locale) {
     final lang = locale.languageCode.toLowerCase();
     final country = (locale.countryCode ?? '').toUpperCase();
     if (lang == 'tr' || country == 'TR') return AppRegion.tr;
     if (country == 'US' || country == 'CA') return AppRegion.us;
-    if (const {'DE', 'FR', 'ES', 'IT', 'NL', 'GB', 'SE', 'PL', 'BE', 'AT', 'CH', 'PT'}.contains(country) ||
+    if (const {'DE', 'FR', 'ES', 'IT', 'NL', 'GB', 'SE', 'PL', 'BE', 'AT', 'CH', 'PT', 'DK', 'FI', 'NO', 'IS', 'IE', 'GR', 'CY', 'HR', 'RO', 'BG', 'EE', 'LT', 'LV', 'LU', 'MT', 'SK', 'SI', 'CZ', 'HU', 'RS', 'BA', 'ME', 'AL', 'MK', 'UA', 'MD', 'LI', 'AD', 'MC', 'SM'}.contains(country) ||
         const {'de', 'fr', 'es', 'it', 'nl', 'pt', 'pl'}.contains(lang)) {
       return AppRegion.eu;
     }

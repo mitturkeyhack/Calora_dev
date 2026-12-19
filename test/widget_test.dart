@@ -69,7 +69,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('Özet'), findsOneWidget);
-    await tester.tap(find.text('Öğün'));
+    await tester.tap(find.text('AI Tara'));
     await tester.pump();
     expect(find.text('Besin ve porsiyon seç'), findsOneWidget);
     expect(find.textContaining('585'), findsNothing);

@@ -2,6 +2,9 @@ import 'dart:math' as math;
 
 enum GoalType { lose, maintain, gain }
 
+enum EnergyFormula { unspecified, female, male }
+enum DailyActivity { sedentary, light, active }
+
 enum CardioActivity { run, walk, cycle }
 
 class DailyTargets {
@@ -54,16 +57,31 @@ class ScienceEngine {
     required double heightCm,
     required GoalType goalType,
     int ageYears = 29,
+    EnergyFormula formula = EnergyFormula.unspecified,
+    DailyActivity activity = DailyActivity.light,
   }) {
     final w = currentWeightKg.clamp(38.0, 220.0);
     final h = heightCm.clamp(130.0, 225.0);
-    // Mifflin-St Jeor neutral baseline
-    final bmr = (10.0 * w) + (6.25 * h) - (5.0 * ageYears) - 10.0;
-    final tdee = (bmr * 1.45).round();
+    // Use the midpoint of the two estimates when the user skips this field.
+    final offset = switch (formula) {
+      EnergyFormula.female => -161,
+      EnergyFormula.male => 5,
+      EnergyFormula.unspecified => -78,
+    };
+    final bmr = (10.0 * w) + (6.25 * h) - (5.0 * ageYears) + offset;
+    // Daily activity excludes workouts credited separately in the diary.
+    final multiplier = switch (activity) {
+      DailyActivity.sedentary => 1.2,
+      DailyActivity.light => 1.375,
+      DailyActivity.active => 1.55,
+    };
+    final tdee = (bmr * multiplier).round();
 
     int cal;
-    if (goalType == GoalType.lose) {
-      cal = math.max(1350, tdee - 450);
+    if (ageYears < 18) {
+      cal = tdee;
+    } else if (goalType == GoalType.lose) {
+      cal = math.min(tdee, math.max(1350, tdee - 450));
     } else if (goalType == GoalType.gain) {
       cal = tdee + 300;
     } else {
@@ -77,7 +95,9 @@ class ScienceEngine {
     final carbsG = math.max(90, ((cal - (proteinG * 4) - (fatG * 9)) / 4.0).round());
 
     final diffKg = (w - targetWeightKg).abs();
-    final weeks = diffKg < 0.4 ? 0 : math.max(2, (diffKg / 0.55).round());
+    final difference = (cal - tdee).abs();
+    final weeks = diffKg < 0.4 || difference == 0
+        ? 0 : math.max(1, (diffKg * 7700 / (difference * 7)).ceil());
     final hm = h / 100.0;
     final bmi = w / (hm * hm);
 

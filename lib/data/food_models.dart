@@ -6,9 +6,13 @@ enum FoodCategory {
   veg,
   drink,
   bread,
+  grain,
+  pastry,
   breakfast,
   meal,
   protein,
+  legume,
+  oil,
   snack,
 }
 
@@ -99,7 +103,8 @@ class FoodItem {
   bool matchesQuery(String rawQuery) {
     if (rawQuery.trim().isEmpty) return true;
     final q = normalizeSearchText(rawQuery);
-    final hay = normalizeSearchText('$nameTR $nameEN $aliases $unitTR $unitEN');
+    if (q.isEmpty) return false;
+    final hay = normalizeSearchText('$nameTR $nameEN $aliases');
     return q.split(' ').where((w) => w.isNotEmpty).every((token) => hay.contains(token));
   }
 }
@@ -158,6 +163,7 @@ class LoggedMeal {
 
 String normalizeSearchText(String input) {
   return input
+      .replaceAll('İ', 'i')
       .toLowerCase()
       .replaceAll('ç', 'c')
       .replaceAll('ğ', 'g')
@@ -173,7 +179,8 @@ String normalizeSearchText(String input) {
       .replaceAll('à', 'a')
       .replaceAll('ä', 'a')
       .replaceAll('ß', 'ss')
-      .replaceAll('ñ', 'n');
+      .replaceAll('ñ', 'n')
+      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
 }
 
 String mealSlotLabel(MealSlot slot, AppRegion region) {
@@ -215,8 +222,16 @@ String foodCategoryLabel(FoodCategory cat, AppRegion region) {
       return tr ? 'Sebze' : 'Veggies';
     case FoodCategory.drink:
       return tr ? 'İçecek' : 'Drinks';
+    case FoodCategory.grain:
+      return tr ? 'Tahıllar' : 'Grains';
+    case FoodCategory.pastry:
+      return tr ? 'Hamur işi' : 'Pastries';
+    case FoodCategory.legume:
+      return tr ? 'Bakliyat' : 'Legumes';
+    case FoodCategory.oil:
+      return tr ? 'Yağlar' : 'Oils & fats';
     case FoodCategory.bread:
-      return tr ? 'Ekmek & Tahıl' : 'Bread & Grains';
+      return tr ? 'Ekmek' : 'Bread';
     case FoodCategory.breakfast:
       return tr ? 'Kahvaltılık' : 'Breakfast';
     case FoodCategory.meal:
@@ -238,6 +253,14 @@ String foodCategoryIcon(FoodCategory cat) {
       return '🥗';
     case FoodCategory.drink:
       return '☕';
+    case FoodCategory.grain:
+      return '🌾';
+    case FoodCategory.pastry:
+      return '🥐';
+    case FoodCategory.legume:
+      return '🫘';
+    case FoodCategory.oil:
+      return '🧈';
     case FoodCategory.bread:
       return '🍞';
     case FoodCategory.breakfast:

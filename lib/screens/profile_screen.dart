@@ -4,6 +4,7 @@ import '../core/science_engine.dart';
 import '../core/theme.dart';
 import '../state/calora_state.dart';
 import '../widgets/notification_settings.dart';
+import '../widgets/account_card.dart';
 import 'onboarding_screen.dart';
 import 'paywall_screen.dart';
 
@@ -126,6 +127,8 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
 
+                  AccountCard(tr:tr,workout:state.runActive || state.runSeconds>0),
+                  const SizedBox(height:14),
                   // Region & Language Card (Auto-detected + Manual Override)
                   Container(
                     padding: const EdgeInsets.all(15),
@@ -145,7 +148,11 @@ class ProfileScreen extends StatelessWidget {
                               : 'Language auto-detects from device. Region prioritizes local dishes while keeping all cultures searchable.',
                           style: TextStyle(fontSize: 11.5, color: context.cInk2),
                         ),
-                        const SizedBox(height: 10),
+                        TextButton.icon(
+                          onPressed: () => state.setRegion(CaloraI18n.detectSystemRegion(),automatic:true),
+                          icon: Icon(state.automaticRegion?Icons.check_circle_rounded:Icons.language_rounded,size:16),
+                          label:Text(tr?'Cihaz dilini kullan':'Use device language'),
+                        ),
                         Row(
                           children: AppRegion.values.map((r) {
                             final active = state.region == r;

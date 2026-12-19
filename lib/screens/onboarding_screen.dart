@@ -3,6 +3,8 @@ import '../core/i18n.dart';
 import '../core/science_engine.dart';
 import '../core/theme.dart';
 import '../state/calora_state.dart';
+import '../widgets/account_card.dart';
+import '../services/account_service.dart';
 
 class OnboardingScreen extends StatefulWidget {
   final CaloraState state;
@@ -25,16 +27,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   late TextEditingController _targetWeightCtrl;
   late TextEditingController _heightCtrl;
   late GoalType _goal;
+  late EnergyFormula _formula;
+  late DailyActivity _activity;
 
   @override
   void initState() {
     super.initState();
     _ageCtrl = TextEditingController(text: widget.state.ageYears?.toString() ?? '');
-    _nameCtrl = TextEditingController(text: widget.state.userName);
+    _nameCtrl = TextEditingController(text: widget.state.userName.isEmpty && !widget.isEditMode ? Accounts.user?.displayName ?? '' : widget.state.userName);
     _curWeightCtrl = TextEditingController(text: widget.isEditMode ? widget.state.currentWeightKg.toStringAsFixed(1) : '');
     _targetWeightCtrl = TextEditingController(text: widget.isEditMode ? widget.state.targetWeightKg.toStringAsFixed(1) : '');
     _heightCtrl = TextEditingController(text: widget.isEditMode ? widget.state.heightCm.round().toString() : '');
     _goal = widget.state.goalType;
+    _formula = widget.state.formula;
+    _activity = widget.state.activity;
   }
 
   @override
@@ -85,6 +91,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     widget.state.completeOnboarding(
       name: _nameCtrl.text,
+      energyFormula:_formula, dailyActivity:_activity,
       age: int.tryParse(_ageCtrl.text.trim()),
       currentW: _curW.clamp(38.0, 220.0),
       targetW: _tarW.clamp(38.0, 220.0),
@@ -104,6 +111,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       targetWeightKg: _tarW,
       heightCm: _hCm,
       goalType: _goal,
+      formula:_formula, activity:_activity,
       ageYears: int.tryParse(_ageCtrl.text.trim()) ?? 29,
     );
 
@@ -151,12 +159,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               const SizedBox(height: 6),
               Text(
                 tr
-                    ? 'Bilgilerine göre günlük kalori, su ve hedef süreni bilimsel Mifflin-St Jeor formülüyle hesaplayalım.'
-                    : 'We calculate your exact daily calories, hydration, and timeline with Mifflin-St Jeor science.',
+                    ? 'Ölçülerini gir. Günlük kalori ve su hedeflerin bilgilerini güncellediğinde yeniden hesaplanır.'
+                    : 'Your estimated daily calorie and water goals update when your measurements change.',
                 style: TextStyle(fontSize: 13, color: context.cInk2, height: 1.4),
               ),
               const SizedBox(height: 20),
 
+              if (!widget.isEditMode) ...[
+                AccountCard(tr: tr),
+                const SizedBox(height:14),
+              ],
               // Input Card
               Container(
                 padding: const EdgeInsets.all(16),
@@ -216,6 +228,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 16),
+                    _Options(
+                      label: tr ? 'Cinsiyet (isteğe bağlı)' : 'Sex (optional)',
+                      values: tr ? const ['Belirtme', 'Kadın', 'Erkek'] : const ['Skip', 'Female', 'Male'],
+                      index: _formula.index,
+                      onTap: (i) => setState(() => _formula = EnergyFormula.values[i]),
+                    ),
+                    const SizedBox(height: 12),
+                    _Options(
+                      label: tr ? 'Antrenman dışı hareket' : 'Activity outside workouts',
+                      values: tr ? const ['Az', 'Hafif', 'Hareketli'] : const ['Low', 'Light', 'Active'],
+                      index: _activity.index,
+                      onTap: (i) => setState(() => _activity = DailyActivity.values[i]),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(tr ? 'Hedefler yetişkinler için tahminidir. Cinsiyet seçmezsen iki hesabın ortalaması kullanılır.' : 'Adult estimates only. Skipping sex uses the average of both estimates.',style:TextStyle(fontSize:11.5,color:context.cInk2)),
                   ],
                 ),
               ),
@@ -258,16 +286,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          tr ? 'Hesaplanan Günlük Planın' : 'Your Science-Backed Plan',
+                        Flexible(child: Text(
+                          tr ? 'Günlük planın' : 'Daily plan',
                           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: context.cEmerald),
-                        ),
-                        Text(
+                        )),
+                        Flexible(child: Text(
                           preview.estimatedWeeks > 0
                               ? (tr ? '~${preview.estimatedWeeks} hafta' : '~${preview.estimatedWeeks} wks')
                               : (tr ? 'Denge Modu' : 'Balanced'),
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.cInk),
-                        ),
+                        )),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -412,4 +440,23 @@ class _PlanStat extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Options extends StatelessWidget {
+  const _Options({required this.label,required this.values,required this.index,required this.onTap});
+  final String label;
+  final List<String> values;
+  final int index;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Text(label,style:TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:context.cInk2)),
+    const SizedBox(height:6),
+    Wrap(spacing:6,children:[
+      for (final (i,text) in values.indexed)
+        ChoiceChip(label:Text(text,style:const TextStyle(fontSize:12)),selected:i==index,
+          selectedColor:context.cEmeraldSoft,showCheckmark:false,onSelected:(_)=>onTap(i))
+    ])
+  ]);
 }

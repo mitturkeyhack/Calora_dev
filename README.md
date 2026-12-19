@@ -1,19 +1,21 @@
 # Calora — Kalori, Su, Aralıklı Oruç & Pro GPS Koşu (Android / Flutter)
 
-**Calora**, Türkiye, Avrupa ve ABD/Global kullanıcılar için geliştirilmiş, bilimsel enerji harcaması (**2024 Adult Compendium of Physical Activities** + **ACSM Eğim/Koşu Denklemleri**) ve kültürlerarası besin veritabanı (**TürKomp + USDA + EFSA + OpenFoodFacts**) üzerine kurulu modern bir mobil sağlık & koşu uygulamasıdır.
+**Calora** Türkiye, Avrupa ve ABD için besin günlüğü, hareket, su ve aralıklı oruç takibi sunar. Hedefler ve antrenman kalorileri tahminidir.
+
+[Google ve e-posta girişi, Gemini kurulumu ve yayın öncesi kontroller](GUNCELLEME.md)
 
 ## Öne Çıkan Özellikler (11 Ekran)
 1. **Kişisel Plan & Hedef Sihirbazı:** Yaş, mevcut kilo, hedef kilo ve boya göre Mifflin-St Jeor bazal metabolizma, makro dağılımı, su hedefi (`kg × 33ml`) ve tahmini hedef haftası.
 2. **Ana Sayfa:** Günün saatine göre otomatik selamlama (*Günaydın / Tünaydın / İyi akşamlar / İyi geceler*), sağ üstte Profil avatarı, Kalori Halkası, Hızlı Koşu, Su & Oruç kartları, canlı Öğün Listesi (`Geri Al` destekli).
-3. **Besin arama** 205 yerel kaydı ve Open Food Facts ürünlerini içerir. Besin adını veya barkod numarasını yazıp dünya simgesine dokunun. Miktarı elle girmek için gram veya mililitre değerine dokunun.
+3. **Besin arama** 333 yerel kaydı yazarken otomatik filtreler. Open Food Facts için Tümü sekmesinde besin adını veya barkodunu yazıp dünya simgesine dokunun. Miktarı elle girmek için gram veya mililitre değerine dokunun.
 4. **Akıllı GPS Koşu, Yürüyüş & Bisiklet (%100 Reklamsız):** Gerçek Android GPS (`geolocator`), Haversine mesafe, anlık hız + eğim bazlı 2024 MET/ACSM **Aktif (Net) ve Toplam Kalori**, taktik rota haritası, Tempo & Rakım grafiği.
 5. **Koşu Kilit Ekranı (%100 Reklamsız):**
    - **Cep Kilidi (OLED `#060908`):** Dev canlı kronometre, yüksek kontrastlı telemetri, yoğunluk bölgesi ve kaydırarak kilit açma (*Slide-to-Unlock*).
    - **Canlı Kart** uygulama içinde süre, aktivite türü, mesafe, tempo ve tahmini aktif kaloriyi gösterir.
    - **Android kilit ekranı bildirimi** aktif antrenmanda süreyi, mesafeyi, tempoyu ve tahmini aktif kaloriyi gösterir.
-6. **Öğün ekleme** kamera veya galeriden seçilen fotoğrafı önizler. Besin ve porsiyon elle seçilir. Görüntüden otomatik besin analizi yapılmaz.
+6. **AI Tara** kamera veya galeriden seçilen fotoğrafı önizler. Firebase ve Gemini yapılandırıldığında doğrulanmış hesapla analiz isteyebilir, gramları düzeltebilir ve tahmini öğünü onaylayabilirsiniz. Elle besin eklemek için hesap gerekmez.
 7. **Su & Hidrasyon Merkezi:** Animasyonlu su dalgası küresi, sessiz titreşimli (haptic) ekleme ve 7 günlük grafik.
-8. **Aralıklı Oruç:** `14:10 / 16:8 / 18:6 / 20:4` protokol rehberi, canlı dairesel sayaç ve 4 metabolik faz.
+8. **Aralıklı Oruç:** `14:10 / 16:8 / 18:6 / 20:4` protokol rehberi, canlı dairesel sayaç ve 4 tahmini faz. Çalışan veya duraklatılan sayaç için **Bitir ve sıfırla** seçeneği onay ister.
 9. **Analiz & 2024 MET Rehberi:** Haftalık kalori grafiği, makro donut, kilo hedefi, son 14 günde öğün kaydedilen günler ve kullanıcının kendi kilosuna özel 30 dk yürüyüş/koşu yakım tablosu.
 10. **Calora Pro Paywall:** Bölgesel PPP fiyatlandırma (`TR ₺`, `EU €`, `US $`).
 11. **Profil ve ayarlar** dil, bölge, tema, ölçü birimleri, bildirimler ve kilit ekranı tercihlerini cihazda saklar. Health Connect bağlantısı bu sürümde yoktur.
@@ -27,6 +29,8 @@ Profil → Bildirimler ve kilit ekranı bölümünde bildirim iznini verin. **Bi
 - Android kesin zaman izni gerektirmeyen alarmlar kullanır. Pil tasarrufu bildirimleri geciktirebilir. Telefon yeniden başlatıldığında ve saat dilimi değiştiğinde kalan hatırlatmalar yeniden planlanır. Uygulama zorla durdurulursa tekrar açmanız gerekir.
 
 ## Besin verilerinin kaynağı
+
+Yerel katalogdaki 128 ek meyve ve sebze kaydı [USDA FoodData Central](https://fdc.nal.usda.gov/) SR Legacy verilerini kullanır. Her kaydın kaynak kimliği `lib/data/regional_produce.dart` içindedir. Hazır yemeklerin değerleri tarife göre değişebilir.
 
 Çevrimiçi aramada yazdığınız sorgu [Open Food Facts](https://world.openfoodfacts.org/) hizmetine gönderilir. Ürün verileri topluluk katkılıdır ve [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) kapsamındadır. Değerleri ambalajla karşılaştırın. Kalori hesabında 100 g veya 100 ml başına kcal kullanılır. Yalnız kJ varsa değer 4,184’e bölünür. Eksik makro bilgisi ayrıca belirtilir.
 

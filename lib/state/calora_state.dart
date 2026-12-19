@@ -136,6 +136,8 @@ class CaloraState extends ChangeNotifier {
   // User Profile & Scientific Targets
   String userName = '';
   int? ageYears;
+  EnergyFormula formula = EnergyFormula.unspecified;
+  DailyActivity activity = DailyActivity.light;
   double currentWeightKg = 76.4;
   double targetWeightKg = 70.0;
   double heightCm = 178.0;
@@ -285,7 +287,8 @@ class CaloraState extends ChangeNotifier {
   Timer? _ticker;
   StreamSubscription<Position>? _gpsSub;
 
-  CaloraState({DateTime Function()? now}) : _now = now ?? DateTime.now {
+  CaloraState({this.accountId, DateTime Function()? now})
+      : _now = now ?? DateTime.now {
     _day = DateUtils.dateOnly(_now());
     targets = ScienceEngine.computeDailyTargets(
       currentWeightKg: currentWeightKg,
@@ -293,6 +296,7 @@ class CaloraState extends ChangeNotifier {
       heightCm: heightCm,
       goalType: goalType,
       ageYears: ageYears ?? 29,
+      formula: formula, activity: activity,
     );
     _loadFromPrefs();
   }
@@ -309,8 +313,12 @@ class CaloraState extends ChangeNotifier {
   int get proteinIn => meals.fold<double>(0, (s, m) => s + m.protein).round();
   int get carbsIn => meals.fold<double>(0, (s, m) => s + m.carbs).round();
   int get fatIn => meals.fold<double>(0, (s, m) => s + m.fat).round();
-  int get caloriesRemaining =>
-      math.max(0, targets.calories - caloriesIn + caloriesBurned);
+  int get dailyBudget => targets.calories + caloriesBurned;
+  int get caloriesRemaining => math.max(0, dailyBudget - caloriesIn);
+  int get caloriesOver => math.max(0, caloriesIn - dailyBudget);
+  final String? accountId;
+  String storageKey(String key) =>
+      accountId == null ? key : 'account.${accountId!}.$key';
 
   int get runSteps => ScienceEngine.estimateSteps(
         distanceKm: runDistanceKm,
@@ -321,51 +329,62 @@ class CaloraState extends ChangeNotifier {
   Future<void> _loadFromPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      onboardingDone = prefs.getBool('onboardingDone') ?? false;
-      ageYears = prefs.getInt('ageYears');
-      userName = prefs.getString('userName') ?? userName;
-      currentWeightKg = prefs.getDouble('currentWeightKg') ?? currentWeightKg;
-      targetWeightKg = prefs.getDouble('targetWeightKg') ?? targetWeightKg;
-      heightCm = prefs.getDouble('heightCm') ?? heightCm;
-      final goalStr = prefs.getString('goalType');
+      onboardingDone = prefs.getBool(storageKey('onboardingDone')) ?? false;
+      ageYears = prefs.getInt(storageKey('ageYears'));
+      formula = EnergyFormula.values.asNameMap()[prefs.getString(storageKey('formula'))] ?? formula;
+      activity = DailyActivity.values.asNameMap()[prefs.getString(storageKey('dailyActivity'))] ?? activity;
+      userName = prefs.getString(storageKey('userName')) ?? userName;
+      currentWeightKg =
+          prefs.getDouble(storageKey('currentWeightKg')) ?? currentWeightKg;
+      targetWeightKg =
+          prefs.getDouble(storageKey('targetWeightKg')) ?? targetWeightKg;
+      heightCm = prefs.getDouble(storageKey('heightCm')) ?? heightCm;
+      final goalStr = prefs.getString(storageKey('goalType'));
       if (goalStr != null) {
         goalType = GoalType.values
             .firstWhere((e) => e.name == goalStr, orElse: () => GoalType.lose);
       }
-      final regStr = prefs.getString('region');
-      if (regStr != null) {
+      final regStr = prefs.getString(storageKey('region'));
+      automaticRegion =
+          prefs.getBool(storageKey('autoRegion')) ?? (regStr == null);
+      if (regStr != null && !automaticRegion) {
         region = AppRegion.values
             .firstWhere((e) => e.name == regStr, orElse: () => region);
       }
-      final dark = prefs.getBool('darkMode');
+      final dark = prefs.getBool(storageKey('darkMode'));
       if (dark != null) themeMode = dark ? ThemeMode.dark : ThemeMode.light;
-      imperialUnits = prefs.getBool('imperialUnits') ?? false;
-      lockDetails = prefs.getBool('lockDetails') ?? true;
-      waterInterval = (prefs.getInt('waterInterval') ?? 2).clamp(1, 4);
-      notifWater = prefs.getBool('notifWater') ?? notifWater;
-      notifFasting = prefs.getBool('notifFasting') ?? notifFasting;
+      imperialUnits = prefs.getBool(storageKey('imperialUnits')) ?? false;
+      lockDetails = prefs.getBool(storageKey('lockDetails')) ?? true;
+      waterInterval =
+          (prefs.getInt(storageKey('waterInterval')) ?? 2).clamp(1, 4);
+      notifWater = prefs.getBool(storageKey('notifWater')) ?? notifWater;
+      notifFasting = prefs.getBool(storageKey('notifFasting')) ?? notifFasting;
 
-      _pausedSeconds = prefs.getInt('pausedSeconds') ?? 0;
-      _fastStarted = DateTime.tryParse(prefs.getString('fastStarted') ?? '');
+      _pausedSeconds = prefs.getInt(storageKey('pausedSeconds')) ?? 0;
+      _fastStarted =
+          DateTime.tryParse(prefs.getString(storageKey('fastStarted')) ?? '');
       // Keep undated counters from older installations on the upgrade day.
-      final savedDay = prefs.getString('counterDay');
-      final waterJson = prefs.getString('waterHistory');
+      final savedDay = prefs.getString(storageKey('counterDay'));
+      final waterJson = prefs.getString(storageKey('waterHistory'));
       if (waterJson != null) {
         _waterHistory
             .addAll(Map<String, int>.from(jsonDecode(waterJson) as Map));
       } else {
         _waterHistory[savedDay ?? _day.toIso8601String()] =
-            prefs.getInt('waterMl') ?? 0;
-        await prefs.setString('waterHistory', jsonEncode(_waterHistory));
+            prefs.getInt(storageKey('waterMl')) ?? 0;
+        await prefs.setString(
+            storageKey('waterHistory'), jsonEncode(_waterHistory));
       }
       if (savedDay == null || savedDay == _day.toIso8601String()) {
-        caloriesBurned = prefs.getInt('caloriesBurned') ?? caloriesBurned;
+        caloriesBurned =
+            prefs.getInt(storageKey('caloriesBurned')) ?? caloriesBurned;
         if (savedDay == null) {
-          await prefs.setString('counterDay', _day.toIso8601String());
+          await prefs.setString(
+              storageKey('counterDay'), _day.toIso8601String());
         }
       }
-      fastingPlan = prefs.getString('fastingPlan') ?? fastingPlan;
-      final mealsRaw = prefs.getString('mealsJson');
+      fastingPlan = prefs.getString(storageKey('fastingPlan')) ?? fastingPlan;
+      final mealsRaw = prefs.getString(storageKey('mealsJson'));
       if (mealsRaw != null) {
         final decoded = jsonDecode(mealsRaw) as List;
         for (final item in decoded) {
@@ -393,34 +412,38 @@ class CaloraState extends ChangeNotifier {
   Future<void> _saveToPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('onboardingDone', onboardingDone);
-      await prefs.setString('userName', userName);
+      await prefs.setBool(storageKey('onboardingDone'), onboardingDone);
+      await prefs.setString(storageKey('formula'),formula.name);
+      await prefs.setString(storageKey('dailyActivity'),activity.name);
+      await prefs.setString(storageKey('userName'), userName);
       if (ageYears != null) {
-        await prefs.setInt('ageYears', ageYears!);
+        await prefs.setInt(storageKey('ageYears'), ageYears!);
       } else {
-        await prefs.remove('ageYears');
+        await prefs.remove(storageKey('ageYears'));
       }
-      await prefs.setDouble('currentWeightKg', currentWeightKg);
-      await prefs.setDouble('targetWeightKg', targetWeightKg);
-      await prefs.setDouble('heightCm', heightCm);
-      await prefs.setString('goalType', goalType.name);
-      await prefs.setString('region', region.name);
-      await prefs.setBool('darkMode', themeMode == ThemeMode.dark);
-      await prefs.setBool('imperialUnits', imperialUnits);
-      await prefs.setBool('lockDetails', lockDetails);
-      await prefs.setInt('waterInterval', waterInterval);
-      await prefs.setBool('notifWater', notifWater);
-      await prefs.setBool('notifFasting', notifFasting);
+      await prefs.setDouble(storageKey('currentWeightKg'), currentWeightKg);
+      await prefs.setDouble(storageKey('targetWeightKg'), targetWeightKg);
+      await prefs.setDouble(storageKey('heightCm'), heightCm);
+      await prefs.setString(storageKey('goalType'), goalType.name);
+      await prefs.setString(storageKey('region'), region.name);
+      await prefs.setBool(storageKey('autoRegion'), automaticRegion);
+      await prefs.setBool(storageKey('darkMode'), themeMode == ThemeMode.dark);
+      await prefs.setBool(storageKey('imperialUnits'), imperialUnits);
+      await prefs.setBool(storageKey('lockDetails'), lockDetails);
+      await prefs.setInt(storageKey('waterInterval'), waterInterval);
+      await prefs.setBool(storageKey('notifWater'), notifWater);
+      await prefs.setBool(storageKey('notifFasting'), notifFasting);
 
-      await prefs.setInt('pausedSeconds', _pausedSeconds);
+      await prefs.setInt(storageKey('pausedSeconds'), _pausedSeconds);
+      await prefs.setString(storageKey('fastStarted'),
+          _fastStarted?.toUtc().toIso8601String() ?? '');
+      await prefs.setString(storageKey('counterDay'), _day.toIso8601String());
       await prefs.setString(
-          'fastStarted', _fastStarted?.toUtc().toIso8601String() ?? '');
-      await prefs.setString('counterDay', _day.toIso8601String());
-      await prefs.setString('waterHistory', jsonEncode(_waterHistory));
-      await prefs.setInt('caloriesBurned', caloriesBurned);
-      await prefs.setString('fastingPlan', fastingPlan);
-      await prefs.setString(
-          'mealsJson', jsonEncode(_history.map((e) => e.toJson()).toList()));
+          storageKey('waterHistory'), jsonEncode(_waterHistory));
+      await prefs.setInt(storageKey('caloriesBurned'), caloriesBurned);
+      await prefs.setString(storageKey('fastingPlan'), fastingPlan);
+      await prefs.setString(storageKey('mealsJson'),
+          jsonEncode(_history.map((e) => e.toJson()).toList()));
     } catch (_) {}
   }
 
@@ -431,6 +454,7 @@ class CaloraState extends ChangeNotifier {
       heightCm: heightCm,
       goalType: goalType,
       ageYears: ageYears ?? 29,
+      formula: formula, activity: activity,
     );
   }
 
@@ -463,6 +487,8 @@ class CaloraState extends ChangeNotifier {
   void completeOnboarding({
     required String name,
     int? age,
+    EnergyFormula? energyFormula,
+    DailyActivity? dailyActivity,
     required double currentW,
     required double targetW,
     required double height,
@@ -471,6 +497,8 @@ class CaloraState extends ChangeNotifier {
     HapticFeedback.mediumImpact();
     userName = name.trim();
     ageYears = age;
+    formula = energyFormula ?? formula;
+    activity = dailyActivity ?? activity;
     currentWeightKg = currentW;
     targetWeightKg = targetW;
     heightCm = height;
@@ -508,7 +536,16 @@ class CaloraState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setRegion(AppRegion r) {
+  bool automaticRegion = true;
+
+  void followDeviceLocale() {
+    if (automaticRegion && ready && CaloraI18n.detectSystemRegion() != region) {
+      setRegion(CaloraI18n.detectSystemRegion(), automatic: true);
+    }
+  }
+
+  void setRegion(AppRegion r, {bool automatic = false}) {
+    automaticRegion = automatic;
     HapticFeedback.selectionClick();
     region = r;
     _saveToPrefs();

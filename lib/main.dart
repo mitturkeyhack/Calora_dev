@@ -9,22 +9,44 @@ import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/run_screen.dart';
 import 'state/calora_state.dart';
+import 'services/account_service.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await Accounts.initialize();
   runApp(const CaloraApp());
 }
 
-class CaloraApp extends StatefulWidget {
+class CaloraApp extends StatelessWidget {
   const CaloraApp({super.key});
 
   @override
-  State<CaloraApp> createState() => _CaloraAppState();
+  Widget build(BuildContext context) {
+    if (!Accounts.ready) return const _Session();
+    return StreamBuilder(
+      stream: Accounts.sessions,
+      initialData: Accounts.user,
+      builder: (context, snapshot) {
+        final uid = snapshot.data?.uid;
+        return _Session(key: ValueKey(uid), uid: uid);
+      },
+    );
+  }
 }
 
-class _CaloraAppState extends State<CaloraApp> with WidgetsBindingObserver {
-  final CaloraState _state = CaloraState();
+class _Session extends StatefulWidget {
+  final String? uid;
+  const _Session({super.key, this.uid});
+  @override
+  State<_Session> createState() => _SessionState();
+}
+
+class _SessionState extends State<_Session> with WidgetsBindingObserver {
+  late final CaloraState _state = CaloraState(accountId: widget.uid);
+
+  @override
+  void didChangeLocales(List<Locale>? locales) => _state.followDeviceLocale();
 
   @override
   void initState() {
@@ -138,7 +160,7 @@ class _CaloraMainShell extends StatelessWidget {
                             color: Colors.white, size: 19),
                         const SizedBox(width: 5),
                         Text(
-                          tr ? 'Öğün' : 'Meal',
+                          tr ? 'AI Tara' : 'AI Scan',
                           style: const TextStyle(
                               color: Colors.white,
                               fontSize: 12,

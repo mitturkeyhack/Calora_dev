@@ -35,25 +35,20 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
 
   @override
   void dispose() {
+    _results.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
 
-  List<FoodItem> get _filteredLocal {
-    final q = _searchCtrl.text.trim();
-    final list = kFoodCatalog.where((item) {
-      if (_category != FoodCategory.all && item.category != _category) return false;
-      return item.matchesQuery(q);
-    }).toList();
+  final _results = ScrollController();
 
-    // Prioritize user's culture first while keeping ALL cross-cultural dishes findable!
-    list.sort((a, b) => a.regionPriority(widget.state.region).compareTo(b.regionPriority(widget.state.region)));
-    return list;
+  void _restartList() {
+    if (_results.hasClients) _results.jumpTo(0);
   }
 
   Future<void> _runOnlineSearch() async {
     final q = _searchCtrl.text.trim();
-    if (q.length < 2 || (_searchingOnline && _lastOnlineQuery == q)) return;
+    if (_category != FoodCategory.all || q.length < 2 || (_searchingOnline && _lastOnlineQuery == q)) return;
     FocusScope.of(context).unfocus();
     final request = ++_searchId;
     setState(() {
@@ -64,8 +59,9 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     });
     final tr = CaloraI18n.isTR(widget.state.region);
     try {
-      final res = await OpenFoodFactsService.lookup(q, widget.state.region);
+      final res = await OpenFoodFactsService.lookup(q, widget.state.region, accountId:widget.state.accountId);
       if (!mounted || request != _searchId) return;
+      _restartList();
       setState(() {
         _onlineResults = res.items;
         _cachedAt = res.saved;
@@ -170,8 +166,9 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
   @override
   Widget build(BuildContext context) {
     final tr = CaloraI18n.isTR(widget.state.region);
-    final localItems = _filteredLocal;
-    final matching = _searchCtrl.text.trim() == _lastOnlineQuery;
+    final localItems = searchCatalog(_searchCtrl.text, widget.state.region, _category);
+    final allowOnline = _category == FoodCategory.all && _searchCtrl.text.trim().length >= 2;
+    final matching = allowOnline && _searchCtrl.text.trim() == _lastOnlineQuery;
     final allItems = [if (matching) ..._onlineResults, ...localItems];
 
     return Scaffold(
@@ -235,7 +232,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                           const Icon(Icons.center_focus_weak_rounded, color: Colors.white, size: 17),
                           const SizedBox(width: 5),
                           Text(
-                            tr ? 'Fotoğraf' : 'Photo',
+                            tr ? 'AI Tara' : 'AI Scan',
                             style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
                           ),
                         ],
@@ -251,16 +248,16 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: TextField(
                 controller: _searchCtrl,
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => _runOnlineSearch(),
+                onChanged: (_) { _restartList(); setState(() {}); },
+                onSubmitted: allowOnline ? (_) => _runOnlineSearch() : null,
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.cInk),
                 decoration: InputDecoration(
                   hintText: tr ? 'Besin adı veya barkod numarası' : 'Food name or barcode number',
                   hintStyle: TextStyle(fontSize: 13, color: context.cInk3),
                   prefixIcon: Icon(Icons.search_rounded, color: context.cEmerald),
-                  suffixIcon: _searchCtrl.text.trim().length >= 2
+                  suffixIcon: _searchCtrl.text.isNotEmpty
                       ? Row(mainAxisSize: MainAxisSize.min, children: [
-                          IconButton(
+                          if (allowOnline) IconButton(
                             tooltip: tr ? 'Open Food Facts’te ara' : 'Search Open Food Facts',
                             onPressed: _searchingOnline && matching ? null : _runOnlineSearch,
                             icon: Icon(Icons.public_rounded, size: 19, color: context.cEmerald),
@@ -269,6 +266,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                             icon: Icon(Icons.close_rounded, size: 18, color: context.cInk3),
                             onPressed: () {
                               _searchCtrl.clear();
+                              _restartList();
                               setState(() => _onlineResults = []);
                             },
                           ),
@@ -348,6 +346,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                   return GestureDetector(
                     onTap: () {
                       HapticFeedback.selectionClick();
+                      _restartList();
                       setState(() => _category = cat);
                     },
                     child: Container(
@@ -383,10 +382,15 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                     style: TextStyle(color: context.cAmber, fontSize: 12)),
               ),
             // Results List + OpenFoodFacts Live Global Search Footer
-            Expanded(
+            if (allItems.isEmpty && !allowOnline)
+              Expanded(child: Center(child: Text(
+                tr ? 'Bu kategoride sonuç yok. Tümü filtresini dene.' : 'No matches. Try All.',
+                style: TextStyle(fontSize: 13, color: context.cInk2))))
+            else Expanded(
               child: ListView.builder(
+                controller: _results,
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                itemCount: allItems.length + (_searchCtrl.text.trim().length >= 2 ? 1 : 0),
+                itemCount: allItems.length + (allowOnline ? 1 : 0),
                 itemBuilder: (_, index) {
                   if (index == allItems.length) {
                     return Padding(

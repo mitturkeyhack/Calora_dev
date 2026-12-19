@@ -56,7 +56,7 @@ void main() {
       (tester) async {
     await openApp(tester, 360);
     final state = tester.widget<HomeScreen>(find.byType(HomeScreen)).state;
-    await tester.tap(find.text('Öğün'));
+    await tester.tap(find.text('AI Tara'));
     await tester.pump();
     await tester.tap(find.text('Besin ve porsiyon seç'));
     await tester.pump();
