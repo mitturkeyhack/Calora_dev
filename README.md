@@ -7,7 +7,7 @@
 ## Öne Çıkan Özellikler (11 Ekran)
 1. **Kişisel Plan & Hedef Sihirbazı:** Yaş, mevcut kilo, hedef kilo ve boya göre Mifflin-St Jeor bazal metabolizma, makro dağılımı, su hedefi (`kg × 33ml`) ve tahmini hedef haftası.
 2. **Ana Sayfa:** Günün saatine göre otomatik selamlama (*Günaydın / Tünaydın / İyi akşamlar / İyi geceler*), sağ üstte Profil avatarı, Kalori Halkası, Hızlı Koşu, Su & Oruç kartları, canlı Öğün Listesi (`Geri Al` destekli).
-3. **Besin arama** 333 yerel kaydı yazarken otomatik filtreler. Open Food Facts için Tümü sekmesinde besin adını veya barkodunu yazıp dünya simgesine dokunun. Miktarı elle girmek için gram veya mililitre değerine dokunun.
+3. **Besin arama** 350 yerel kaydı yazarken otomatik filtreler. Open Food Facts için Tümü sekmesinde besin adını veya barkodunu yazıp dünya simgesine dokunun. Miktarı elle girmek için gram veya mililitre değerine dokunun.
 4. **Akıllı GPS Koşu, Yürüyüş & Bisiklet (%100 Reklamsız):** Gerçek Android GPS (`geolocator`), Haversine mesafe, anlık hız + eğim bazlı 2024 MET/ACSM **Aktif (Net) ve Toplam Kalori**, taktik rota haritası, Tempo & Rakım grafiği.
 5. **Koşu Kilit Ekranı (%100 Reklamsız):**
    - **Cep Kilidi (OLED `#060908`):** Dev canlı kronometre, yüksek kontrastlı telemetri, yoğunluk bölgesi ve kaydırarak kilit açma (*Slide-to-Unlock*).
@@ -30,7 +30,7 @@ Profil → Bildirimler ve kilit ekranı bölümünde bildirim iznini verin. **Bi
 
 ## Besin verilerinin kaynağı
 
-Yerel katalogdaki 128 ek meyve ve sebze kaydı [USDA FoodData Central](https://fdc.nal.usda.gov/) SR Legacy verilerini kullanır. Her kaydın kaynak kimliği `lib/data/regional_produce.dart` içindedir. Hazır yemeklerin değerleri tarife göre değişebilir.
+Yerel katalogdaki 145 ek besin kaydı [USDA FoodData Central](https://fdc.nal.usda.gov/) SR Legacy verilerini kullanır. Her kaydın kaynak kimliği `lib/data/regional_produce.dart` içindedir. Hazır yemeklerin değerleri tarife göre değişebilir.
 
 Çevrimiçi aramada yazdığınız sorgu [Open Food Facts](https://world.openfoodfacts.org/) hizmetine gönderilir. Ürün verileri topluluk katkılıdır ve [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) kapsamındadır. Değerleri ambalajla karşılaştırın. Kalori hesabında 100 g veya 100 ml başına kcal kullanılır. Yalnız kJ varsa değer 4,184’e bölünür. Eksik makro bilgisi ayrıca belirtilir.
 

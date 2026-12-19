@@ -14,7 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   test('Catalog sources, regions, exact matches and category boundaries', () {
-    expect(kFoodCatalog.length, 333);
+    expect(kFoodCatalog.length, 350);
     expect(kFoodCatalog.map((f) => f.id).toSet().length, kFoodCatalog.length);
     for (final f in regionalProduce) {
       expect(f.servingGrams, 100);
@@ -46,6 +46,22 @@ void main() {
       expect(searchCatalog('yer elması', r, FoodCategory.veg).first.id,
           'fdc_169236');
     }
+  });
+
+  test('Raw vegetables use their own nutrient record and preparation', () {
+    final raw =
+        searchCatalog('çiğ brokoli', AppRegion.tr, FoodCategory.veg).single;
+    final cooked =
+        searchCatalog('haşlanmış brokoli', AppRegion.tr, FoodCategory.veg)
+            .single;
+    expect(raw.id, 'fdc_170379');
+    expect(cooked.id, 'brokoli');
+    expect(raw.computeMacros(byGram: true, qty: 1, customGrams: 150).kcal, 51);
+    expect(
+        searchCatalog('aubergine raw', AppRegion.eu, FoodCategory.veg)
+            .single
+            .id,
+        'fdc_169228');
   });
 
   testWidgets('Guest and authenticated local diaries remain separate',
